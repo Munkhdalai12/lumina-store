@@ -2,7 +2,8 @@
 <html lang="mn">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0c">
   <title>Lumina — Админ самбар</title>
   <meta name="robots" content="noindex">
   <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
@@ -39,11 +40,11 @@
         <span class="font-display text-[22px] gold-text font-semibold">Lumina</span>
         <span class="text-muted text-[14px] hidden sm:inline">Админ</span>
         <div class="ml-auto flex gap-2">
-          <a href="index.html" target="_blank" rel="noopener" class="btn-ghost btn-sm">Дэлгүүр харах</a>
+          <a href="index.html" target="_blank" rel="noopener" class="btn-ghost btn-sm"><span class="sm:hidden">Дэлгүүр</span><span class="hidden sm:inline">Дэлгүүр харах</span></a>
           <button id="logoutBtn" class="btn-ghost btn-sm">Гарах</button>
         </div>
       </div>
-      <nav class="max-w-site mx-auto px-4 sm:px-6 flex gap-2 overflow-x-auto no-scrollbar pb-3" id="tabs">
+      <nav class="max-w-site mx-auto px-4 sm:px-6 flex gap-2 overflow-x-auto no-scrollbar pb-3" id="tabs" style="scrollbar-width:none">
         <button class="chip" data-tab="dash">Хяналт</button>
         <button class="chip" data-tab="orders">Захиалга <span id="newBadge" class="ml-1 hidden"></span></button>
         <button class="chip" data-tab="products">Бараа</button>
