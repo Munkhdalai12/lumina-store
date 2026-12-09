@@ -1,0 +1,13 @@
+/* Tailwind эх файл — өөрчилсний дараа `npm run build:css` ажиллуулна */
+@import "tailwindcss";
+@source "../index.html";
+@source "../admin.html";
+@source "../assets/js";
+
+@theme {
+  --color-ink: #f3efe6;
+  --color-gold: #d4af6a;
+  --color-panel: #141416;
+  --color-line: #2a2a2f;
+  --container-site: 1240px;
+}
