@@ -146,7 +146,7 @@
   }
 
   /* ---------- Toast мэдэгдэл ---------- */
-  function toast(msg, type = "ok") {
+  function toast(msg, type = "ok", link) {
     let box = document.getElementById("toasts");
     if (!box) {
       box = document.createElement("div");
@@ -158,6 +158,11 @@
     const el = document.createElement("div");
     el.className = "toast " + (type === "err" ? "toast-err" : "");
     el.textContent = msg;
+    if (link) {
+      const a = document.createElement("a");
+      a.href = link.href; a.textContent = link.label;
+      el.appendChild(a);
+    }
     box.appendChild(el);
     setTimeout(() => el.classList.add("toast-out"), 2600);
     setTimeout(() => el.remove(), 3000);

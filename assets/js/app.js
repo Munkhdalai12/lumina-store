@@ -174,16 +174,16 @@
         <h1 class="font-display text-[40px] sm:text-[48px] leading-none">Дэлгүүр</h1>
         <span id="count" class="text-muted text-[15px]"></span>
       </div>
-      <div class="mt-6 grid gap-3 md:grid-cols-[1fr_auto_auto]">
-        <input id="search" class="input" type="search" placeholder="Бараа хайх… (жишээ нь: гинж, бөгж, hoodie)" value="${esc(state.q)}" aria-label="Бараа хайх">
-        <select id="avail" class="input md:w-44" aria-label="Бэлэн эсэх">
+      <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-[1fr_auto_auto]">
+        <input id="search" class="input col-span-2 md:col-span-1" type="search" placeholder="Бараа хайх… (жишээ нь: гинж, бөгж, hoodie)" value="${esc(state.q)}" aria-label="Бараа хайх">
+        <select id="avail" class="input !text-[15px] md:w-44" aria-label="Бэлэн эсэх">
           <option value="all">Бүгд</option><option value="ready">Бэлэн байгаа</option><option value="preorder">Захиалгаар</option>
         </select>
-        <select id="sort" class="input md:w-48" aria-label="Эрэмбэлэх">
-          <option value="new">Шинэ нь эхэндээ</option><option value="asc">Үнэ: багаас их</option><option value="desc">Үнэ: ихээс бага</option>
+        <select id="sort" class="input !text-[15px] md:w-48" aria-label="Эрэмбэлэх">
+          <option value="new">Шинэ нь эхэнд</option><option value="asc">Үнэ: бага → их</option><option value="desc">Үнэ: их → бага</option>
         </select>
       </div>
-      <div class="mt-4 flex gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div class="mt-4 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto no-scrollbar pb-1">
         <button class="chip" data-cat="all">Бүгд</button>
         ${CATEGORIES.map(c => `<button class="chip" data-cat="${c.id}">${c.name}</button>`).join("")}
       </div>
@@ -232,12 +232,18 @@
             <p id="sizeErr" class="err-msg"></p>
           </div>` : ""}
 
-          <div class="mt-5 flex items-center gap-3 flex-wrap">
+          <div class="mt-5 hidden md:flex items-center gap-3 flex-wrap">
             <div class="qty" aria-label="Тоо ширхэг">
-              <button data-action="dec" aria-label="Хасах">−</button><span id="qty">1</span><button data-action="inc" aria-label="Нэмэх">+</button>
+              <button data-action="dec" aria-label="Хасах">−</button><span class="qtyv">1</span><button data-action="inc" aria-label="Нэмэх">+</button>
             </div>
-            <button class="btn-gold flex-1 sm:flex-none" data-action="add" ${soldOut ? "disabled" : ""}>${soldOut ? "Дууссан" : "Сагсанд нэмэх"}</button>
-            ${soldOut ? "" : `<button class="btn-ghost flex-1 sm:flex-none" data-action="buy">Шууд захиалах</button>`}
+            <button class="btn-gold" data-action="add" ${soldOut ? "disabled" : ""}>${soldOut ? "Дууссан" : "Сагсанд нэмэх"}</button>
+            ${soldOut ? "" : `<button class="btn-ghost" data-action="buy">Шууд захиалах</button>`}
+          </div>
+          <div class="mbar">
+            <div class="qty" aria-label="Тоо ширхэг">
+              <button data-action="dec" aria-label="Хасах">−</button><span class="qtyv">1</span><button data-action="inc" aria-label="Нэмэх">+</button>
+            </div>
+            <button class="btn-gold" data-action="add" ${soldOut ? "disabled" : ""}>${soldOut ? "Дууссан" : "Сагсанд нэмэх"}</button>
           </div>
           ${soldOut ? `<p class="text-muted text-[14px] mt-3">Дахин ирэх эсэхийг <a class="text-gold underline" href="${esc(CFG.store.instagramUrl)}" target="_blank" rel="noopener">Instagram</a>-аар эсвэл ${esc(CFG.store.phone)} дугаараас асуугаарай.</p>` : ""}
 
@@ -270,19 +276,21 @@
       }
       if (a === "inc" || a === "dec") {
         sel.qty = Math.min(maxQty, Math.max(1, sel.qty + (a === "inc" ? 1 : -1)));
-        document.getElementById("qty").textContent = sel.qty;
+        app.querySelectorAll(".qtyv").forEach(q => { q.textContent = sel.qty; });
         if (a === "inc" && sel.qty === maxQty && ready) U.toast(`Үлдэгдэл ${p.stock} ширхэг`);
       }
       if (a === "add" || a === "buy") {
         if (p.sizes && p.sizes.length && !sel.size) {
           document.getElementById("sizeErr").textContent = "Хэмжээгээ сонгоно уу";
+          document.getElementById("sizes").scrollIntoView({ behavior: "smooth", block: "center" });
+          U.toast("Эхлээд хэмжээгээ сонгоно уу", "err");
           return;
         }
         const inCart = Store.cart.get().filter(l => l.productId === p.id).reduce((s, l) => s + l.qty, 0);
         if (ready && inCart + sel.qty > p.stock) { U.toast(`Сагсанд аль хэдийн ${inCart} ширхэг байна. Үлдэгдэл ${p.stock}.`, "err"); return; }
         Store.cart.add(p.id, sel.size, sel.qty);
         if (a === "buy") location.hash = "checkout";
-        else U.toast("Сагсанд нэмэгдлээ");
+        else U.toast("Сагсанд нэмэгдлээ", "ok", { href: "#cart", label: "Сагс үзэх" });
       }
     };
   }
@@ -322,9 +330,13 @@
           <div class="flex justify-between"><span class="text-muted">Барааны дүн</span><span class="price">${money(subtotal)}</span></div>
           <p class="text-muted text-[14px] mt-3">Хүргэлт: Улаанбаатарт ${money(d.ubFee)}, орон нутагт ${money(d.ruralFee)}${d.freeOver ? `. ${money(d.freeOver)}-өөс дээш захиалгад үнэгүй` : ""}. Очиж авбал үнэгүй.</p>
           ${d.freeOver && subtotal < d.freeOver ? `<p class="text-[14px] text-gold mt-2">Үнэгүй хүргэлт хүртэл ${money(d.freeOver - subtotal)} дутуу.</p>` : ""}
-          <a href="#checkout" class="btn-gold w-full mt-6">Захиалах</a>
+          <a href="#checkout" class="btn-gold w-full mt-6 hide-m">Захиалах</a>
           <a href="#shop" class="btn-ghost w-full mt-2">Үргэлжлүүлж үзэх</a>
         </aside>
+      </div>
+      <div class="mbar">
+        <div class="leading-tight"><p class="text-muted text-[12px]">Барааны дүн</p><p class="price font-semibold text-gold text-[17px]">${money(subtotal)}</p></div>
+        <a href="#checkout" class="btn-gold">Захиалах</a>
       </div>`);
 
     app.onclick = e => {
@@ -357,7 +369,7 @@
             <legend class="font-display text-[26px] mb-3">Таны мэдээлэл</legend>
             <div class="grid gap-4 sm:grid-cols-2">
               <div class="field"><label for="f-name">Нэр *</label><input id="f-name" name="name" class="input" autocomplete="name" required><p class="err-msg" data-err="name"></p></div>
-              <div class="field"><label for="f-phone">Утасны дугаар *</label><input id="f-phone" name="phone" class="input" inputmode="tel" autocomplete="tel" placeholder="99112233" required><p class="err-msg" data-err="phone"></p></div>
+              <div class="field"><label for="f-phone">Утасны дугаар *</label><input id="f-phone" name="phone" class="input" type="tel" inputmode="numeric" maxlength="12" autocomplete="tel" placeholder="99112233" required><p class="err-msg" data-err="phone"></p></div>
             </div>
           </fieldset>
 
@@ -396,10 +408,14 @@
             <div class="flex justify-between"><span class="text-muted">Хүргэлт</span><span class="price" id="sumFee"></span></div>
             <div class="flex justify-between text-[18px] font-semibold pt-2"><span>Нийт</span><span class="price text-gold" id="sumTotal"></span></div>
           </div>
-          <button type="submit" id="placeBtn" class="btn-gold w-full mt-6">Захиалга өгөх</button>
+          <button type="submit" id="placeBtn" class="btn-gold w-full mt-6 hide-m">Захиалга өгөх</button>
           <p class="text-muted text-[13px] mt-3">Захиалга өгснөөр бид таны утсаар холбогдож баталгаажуулна.</p>
         </aside>
-      </form>`);
+      </form>
+      <div class="mbar">
+        <div class="leading-tight"><p class="text-muted text-[12px]">Нийт төлөх</p><p class="price font-semibold text-gold text-[17px]" id="sumTotal2"></p></div>
+        <button type="submit" form="coForm" id="placeBtn2" class="btn-gold">Захиалга өгөх</button>
+      </div>`);
 
     const form = document.getElementById("coForm");
     const val = n => (form.elements[n].value || "").trim();
@@ -409,6 +425,7 @@
       const fee = U.deliveryFee(subtotal, method(), val("district"));
       document.getElementById("sumFee").textContent = method() === "pickup" ? "Очиж авна" : (val("district") ? (fee ? money(fee) : "Үнэгүй") : "Дүүрэг сонгоно уу");
       document.getElementById("sumTotal").textContent = money(subtotal + fee);
+      document.getElementById("sumTotal2").textContent = money(subtotal + fee);
       document.getElementById("addrBox").style.display = method() === "pickup" ? "none" : "";
     }
     form.addEventListener("change", updateSummary);
@@ -431,10 +448,14 @@
         setErr("district", pickup || val("district") ? "" : "Дүүргээ сонгоно уу"),
         setErr("address", pickup || val("address").length >= 5 ? "" : "Хаягаа дэлгэрэнгүй бичнэ үү")
       ].every(Boolean);
-      if (!ok) { form.querySelector(".invalid")?.focus(); return; }
+      if (!ok) {
+        const first = form.querySelector(".invalid");
+        if (first) { first.scrollIntoView({ behavior: "smooth", block: "center" }); first.focus({ preventScroll: true }); }
+        return;
+      }
 
-      const btn = document.getElementById("placeBtn");
-      btn.disabled = true; btn.textContent = "Илгээж байна…";
+      const btns = [document.getElementById("placeBtn"), document.getElementById("placeBtn2")];
+      btns.forEach(b => { b.disabled = true; b.textContent = "Илгээж байна…"; });
       try {
         const order = await Store.placeOrder({
           customer: {
@@ -452,7 +473,7 @@
         location.hash = "done";
       } catch (err) {
         U.toast(err.message || "Алдаа гарлаа", "err");
-        btn.disabled = false; btn.textContent = "Захиалга өгөх";
+        btns.forEach(b => { b.disabled = false; b.textContent = "Захиалга өгөх"; });
       }
     });
   }
@@ -551,13 +572,15 @@
 
   /* ---------------- ROUTER ---------------- */
   function setActiveNav(name) {
-    document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("text-gold", a.dataset.nav === name));
+    const map = { checkout: "cart", done: "track", product: "shop" };
+    const n = map[name] || name;
+    document.querySelectorAll("[data-nav]").forEach(a =>
+      a.classList.toggle(a.closest(".tabbar") ? "on" : "text-gold", a.dataset.nav === n));
+    document.body.classList.toggle("has-mbar", !!app.querySelector(".mbar"));
   }
 
   async function route() {
     const h = decodeURIComponent(location.hash.slice(1)) || "home";
-    document.getElementById("mobileNav").classList.add("hidden");
-    document.getElementById("menuBtn").setAttribute("aria-expanded", "false");
 
     if (h === "contact") { document.getElementById("contact").scrollIntoView({ behavior: "smooth" }); return; }
 
@@ -597,9 +620,10 @@
   /* ---------------- Header, footer ---------------- */
   function updateCartCount() {
     const n = Store.cart.count();
-    const el = document.getElementById("cartCount");
-    el.textContent = n;
-    el.classList.toggle("hidden", n === 0);
+    document.querySelectorAll(".cart-count").forEach(el => {
+      el.textContent = n;
+      el.classList.toggle("hidden", n === 0);
+    });
   }
   window.addEventListener("cart:change", updateCartCount);
   window.addEventListener("storage", e => {
@@ -607,10 +631,20 @@
     if (e.key === Store.KEYS.products) route(); // админ бараа өөрчилбөл шинэчилнэ
   });
 
-  document.getElementById("menuBtn").addEventListener("click", e => {
-    const nav = document.getElementById("mobileNav");
-    nav.classList.toggle("hidden");
-    e.currentTarget.setAttribute("aria-expanded", String(!nav.classList.contains("hidden")));
+  document.getElementById("callBtn").href = "tel:" + CFG.store.phoneRaw;
+
+  /* Утсандаа апп болгон суулгах (Android Chrome) */
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); installEvt = e;
+    document.getElementById("installBtn").classList.remove("hidden");
+  });
+  document.getElementById("installBtn").addEventListener("click", async () => {
+    if (!installEvt) return;
+    installEvt.prompt();
+    await installEvt.userChoice.catch(() => {});
+    installEvt = null;
+    document.getElementById("installBtn").classList.add("hidden");
   });
 
   if (CFG.demoMode) document.getElementById("demoBar").classList.remove("hidden");

@@ -427,5 +427,13 @@
     }
   });
 
+  /* Утсан дээр хүснэгтийн мөр бүрт баганын нэрийг харуулах (.stack) */
+  new MutationObserver(() => {
+    for (const td of document.querySelectorAll(".stack td:not([data-l])")) {
+      const head = td.closest("table").querySelectorAll("thead th")[td.cellIndex];
+      td.dataset.l = head ? head.textContent.trim() : "";
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+
   boot();
 })();
