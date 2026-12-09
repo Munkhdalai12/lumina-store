@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lumina — Админ самбар</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS: src/tailwind.css-ээс бүтээсэн (README → "Загвар өөрчлөх") -->
+  <link rel="stylesheet" href="assets/css/tailwind.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <!-- ============ НЭВТРЭХ ============ -->
+  <section id="loginView" class="min-h-screen grid place-items-center px-4 velvet hidden">
+    <form id="loginForm" class="card p-8 w-full max-w-sm" novalidate>
+      <div class="flex items-center gap-2.5">
+        <img src="assets/img/logo.svg" alt="" width="40" height="40">
+        <span class="font-display text-[28px] gold-text font-semibold leading-none">Lumina</span>
+      </div>
+      <h1 class="font-display text-[30px] mt-5">Админ нэвтрэх</h1>
+      <div class="field mt-5 hidden" id="emailField"><label for="l-email">И-мэйл</label><input id="l-email" class="input" type="email" autocomplete="username"></div>
+      <div class="field mt-4"><label for="l-pass">Нууц үг</label><input id="l-pass" class="input" type="password" autocomplete="current-password"></div>
+      <p id="loginErr" class="err-msg"></p>
+      <button class="btn-gold w-full mt-3">Нэвтрэх</button>
+      <p class="text-muted text-[13px] mt-4" id="loginHint"></p>
+      <a href="index.html" class="block text-center text-[14px] text-muted hover:text-gold mt-4">← Дэлгүүр рүү буцах</a>
+    </form>
+  </section>
+
+  <!-- ============ АДМИН ============ -->
+  <div id="adminView" class="hidden">
+    <header class="sticky top-0 z-40 bg-[#0b0b0c]/95 backdrop-blur border-b border-line">
+      <div class="max-w-site mx-auto px-4 sm:px-6 h-[64px] flex items-center gap-3">
+        <img src="assets/img/logo.svg" alt="" width="34" height="34">
+        <span class="font-display text-[22px] gold-text font-semibold">Lumina</span>
+        <span class="text-muted text-[14px] hidden sm:inline">Админ</span>
+        <div class="ml-auto flex gap-2">
+          <a href="index.html" target="_blank" rel="noopener" class="btn-ghost btn-sm">Дэлгүүр харах</a>
+          <button id="logoutBtn" class="btn-ghost btn-sm">Гарах</button>
+        </div>
+      </div>
+      <nav class="max-w-site mx-auto px-4 sm:px-6 flex gap-2 overflow-x-auto no-scrollbar pb-3" id="tabs">
+        <button class="chip" data-tab="dash">Хяналт</button>
+        <button class="chip" data-tab="orders">Захиалга <span id="newBadge" class="ml-1 hidden"></span></button>
+        <button class="chip" data-tab="products">Бараа</button>
+        <button class="chip" data-tab="settings">Нөөц, тохиргоо</button>
+      </nav>
+    </header>
+    <main id="view" class="max-w-site mx-auto px-4 sm:px-6 py-8"></main>
+  </div>
+
+  <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/seed.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/admin.js"></script>
+</body>
+</html>

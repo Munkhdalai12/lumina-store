@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lumina Fashion Jewelry Store</title>
+  <meta name="claude:search" content="Lumina Fashion Jewelry Store-ийн Монгол хэл дээрх онлайн дэлгүүр. Хэрэглэгч бугуйвч, гинж, бөгж, ээмэг, хувцас үзэж, сагсанд нэмээд дансаар төлөх захиалга өгнө, захиалгын төлвөө кодоор шалгана. Хар дэвсгэр, алтлаг өнгөтэй тансаг үнэт эдлэлийн витрин маягийн e-commerce сайт.">
+  <meta name="description" content="Lumina Fashion Jewelry Store — 100% оригинал, өндөр чанартай гоёл чимэглэл, хувцас. Бэлэн болон захиалгаар. Хэзээ ч хямдрал зарлахгүй.">
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS: src/tailwind.css-ээс бүтээсэн (README → "Загвар өөрчлөх") -->
+  <link rel="stylesheet" href="assets/css/tailwind.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <!-- Туршилтын горимын тэмдэглэгээ (config.js → demoMode) -->
+  <div id="demoBar" class="hidden text-center text-[13px] py-2 px-4 bg-[#1f1a10] text-[#f3dfae] border-b border-[#3a2f18]">
+    Туршилтын хувилбар: бараа, үнэ, дансны мэдээлэл жишээ бөгөөд захиалга зөвхөн энэ хөтөч дээр хадгалагдана.
+  </div>
+
+  <!-- ============ HEADER ============ -->
+  <header class="sticky top-0 z-40 bg-[#0b0b0c]/90 backdrop-blur border-b border-line">
+    <div class="max-w-site mx-auto flex items-center gap-4 px-4 sm:px-6 h-[68px]">
+      <a href="#home" class="flex items-center gap-2.5 shrink-0" aria-label="Нүүр хуудас">
+        <img src="assets/img/logo.svg" alt="" width="38" height="38">
+        <span class="font-display text-[26px] leading-none gold-text font-semibold">Lumina</span>
+      </a>
+      <nav class="hidden md:flex items-center gap-1 ml-6 text-[15px]" id="mainNav">
+        <a href="#home" class="px-3 py-2 rounded-full hover:text-gold" data-nav="home">Нүүр</a>
+        <a href="#shop" class="px-3 py-2 rounded-full hover:text-gold" data-nav="shop">Дэлгүүр</a>
+        <a href="#track" class="px-3 py-2 rounded-full hover:text-gold" data-nav="track">Захиалга шалгах</a>
+        <a href="#contact" class="px-3 py-2 rounded-full hover:text-gold" data-nav="contact">Холбоо барих</a>
+      </nav>
+      <div class="ml-auto flex items-center gap-2">
+        <a href="#cart" class="relative btn-ghost btn-sm !px-3" aria-label="Сагс">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+          <span class="hidden sm:inline">Сагс</span>
+          <span id="cartCount" class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-gold text-[#1a1408] text-[12px] font-bold grid place-items-center hidden">0</span>
+        </a>
+        <button id="menuBtn" class="md:hidden btn-ghost btn-sm !px-3" aria-label="Цэс" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav id="mobileNav" class="md:hidden hidden border-t border-line px-4 py-2 flex flex-col text-[16px]">
+      <a href="#home" class="py-3">Нүүр</a>
+      <a href="#shop" class="py-3">Дэлгүүр</a>
+      <a href="#track" class="py-3">Захиалга шалгах</a>
+      <a href="#contact" class="py-3">Холбоо барих</a>
+    </nav>
+  </header>
+
+  <!-- ============ ҮНДСЭН АГУУЛГА (app.js зурна) ============ -->
+  <main id="app" class="min-h-[70vh]">
+    <div class="max-w-site mx-auto px-6 py-24 text-center text-muted">Ачааллаж байна…</div>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer id="contact" class="border-t border-line mt-16 velvet">
+    <div class="max-w-site mx-auto px-4 sm:px-6 py-12 grid gap-10 md:grid-cols-[1.3fr_1fr_1fr]">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <img src="assets/img/logo.svg" alt="" width="44" height="44">
+          <span class="font-display text-[30px] gold-text font-semibold leading-none">Lumina</span>
+        </div>
+        <p class="text-muted mt-4 max-w-sm" id="footIntro"></p>
+      </div>
+      <div>
+        <h3 class="font-display text-[22px] mb-3">Холбоо барих</h3>
+        <ul class="space-y-2 text-[15px]" id="footContact"></ul>
+      </div>
+      <div>
+        <h3 class="font-display text-[22px] mb-3">Мэдээлэл</h3>
+        <ul class="space-y-2 text-[15px] text-muted">
+          <li><a class="hover:text-gold" href="#shop">Бүх бараа</a></li>
+          <li><a class="hover:text-gold" href="#track">Захиалга шалгах</a></li>
+          <li><a class="hover:text-gold" href="#howto">Хэрхэн захиалах вэ</a></li>
+          <li><a class="hover:text-gold" href="admin.html">Админ</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="border-t border-line text-center text-[13px] text-muted py-5 px-4">
+      © <span id="year"></span> Lumina Fashion Jewelry Store
+    </div>
+  </footer>
+
+  <!-- Supabase ашиглах үед доорх мөрийн тайлбарыг авна (README → Supabase) -->
+  <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script> -->
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/seed.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
