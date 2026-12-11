@@ -1,7 +1,8 @@
 -- ==========================================================
 -- Lumina Store — Supabase схем
 -- Supabase → SQL Editor → New query → энэ файлыг бүтнээр нь хуулж Run дарна.
--- Дараа нь Authentication → Users хэсэгт админ хэрэглэгч (и-мэйл, нууц үг) үүсгэнэ.
+-- Дараа нь Authentication → Users хэсэгт админ хэрэглэгч (и-мэйл, нууц үг) үүсгээд:
+--   insert into public.admins(user_id) select id from auth.users where email = 'таны@имэйл';
 -- ==========================================================
 
 create table if not exists public.products (
@@ -37,6 +38,23 @@ create table if not exists public.orders (
   restocked       boolean not null default false
 );
 
+-- ---------- Админ хэрэглэгчид ----------
+-- Зөвхөн энэ хүснэгтэд бүртгэлтэй хэрэглэгч админ эрхтэй.
+-- (Supabase Auth-д бүртгүүлсэн бүх хүн автоматаар админ болохгүй.)
+create table if not exists public.admins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.admins enable row level security;
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from admins where user_id = auth.uid());
+$$;
+
+drop policy if exists "admin reads admins" on public.admins;
+create policy "admin reads admins" on public.admins for select to authenticated using (public.is_admin());
+
 -- ---------- Row Level Security ----------
 alter table public.products enable row level security;
 alter table public.orders   enable row level security;
@@ -49,11 +67,11 @@ create policy "public read active products" on public.products
 -- Нэвтэрсэн админ бүх зүйлийг удирдана
 drop policy if exists "admin all products" on public.products;
 create policy "admin all products" on public.products
-  for all to authenticated using (true) with check (true);
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "admin all orders" on public.orders;
 create policy "admin all orders" on public.orders
-  for all to authenticated using (true) with check (true);
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 -- Анхаар: зочин (anon) orders хүснэгтийг шууд унших/бичих эрхгүй.
 -- Захиалга зөвхөн доорх функцуудаар дамжина.
 
@@ -113,7 +131,7 @@ create or replace function public.set_order_status(p_code text, p_status text)
 returns void language plpgsql security definer set search_path = public as $$
 declare o orders%rowtype; it jsonb;
 begin
-  if auth.role() <> 'authenticated' then raise exception 'Эрх хүрэхгүй'; end if;
+  if not public.is_admin() then raise exception 'Эрх хүрэхгүй'; end if;
   select * into o from orders where code = p_code for update;
   if not found then raise exception 'Захиалга олдсонгүй'; end if;
   if o.status = p_status then return; end if;
@@ -133,3 +151,12 @@ end $$;
 grant execute on function public.place_order(jsonb, text, text, jsonb) to anon, authenticated;
 grant execute on function public.track_order(text, text) to anon, authenticated;
 grant execute on function public.set_order_status(text, text) to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+
+-- ---------- Data API хандах эрх ----------
+-- (Шинэ project-д "Grant API access to new tables automatically" унтраалттай байж болох тул тодорхой зааж өгнө)
+grant usage on schema public to anon, authenticated;
+grant select on public.products to anon, authenticated;
+grant insert, update, delete on public.products to authenticated;
+grant select, insert, update, delete on public.orders to authenticated;
+grant select on public.admins to authenticated;
