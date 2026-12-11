@@ -348,7 +348,12 @@
             <label class="btn-ghost cursor-pointer">Нөөцөөс сэргээх<input id="importFile" type="file" accept="application/json,.json" class="sr-only"></label>
           </div>
         </section>
-        <section class="card p-6">
+        ${Store.mode !== "local" ? `<section class="card p-6">
+          <h2 class="font-display text-[24px]">Нууц үг солих</h2>
+          <p class="text-muted text-[15px] mt-1">Supabase → Authentication → Users хэсгээс өөрийн хэрэглэгч дээр дарж нууц үгээ солино. Шинэ админ нэмэх бол тэнд хэрэглэгч үүсгээд SQL Editor дээр:</p>
+          <pre class="card p-3 mt-3 text-[13px] whitespace-pre-wrap">insert into public.admins(user_id)
+select id from auth.users where email = 'шинэ@имэйл';</pre>
+        </section>` : `<section class="card p-6">
           <h2 class="font-display text-[24px]">Нууц үг солих</h2>
           <p class="text-muted text-[15px] mt-1">Шинэ нууц үгээ бичихэд гарах кодыг <code>assets/js/config.js</code> файлын <code>passwordSha256</code> мөрөнд хуулж тавина.</p>
           <div class="grid gap-3 sm:grid-cols-[1fr_auto] mt-4">
@@ -356,7 +361,7 @@
             <button class="btn-ghost" data-act="hash">Код гаргах</button>
           </div>
           <div id="hashOut" class="mt-3 text-[13px] break-all"></div>
-        </section>
+        </section>`}
         ${Store.mode === "local" ? `<section class="card p-6 lg:col-span-2">
           <h2 class="font-display text-[24px]">Туршилтын өгөгдлийг сэргээх</h2>
           <p class="text-muted text-[15px] mt-1">Бүх бараа анхны жишээ бараа болж, захиалгууд устна. Жинхэнэ бараа оруулж эхлэхээс өмнө туршилтдаа ашиглана.</p>

@@ -277,7 +277,16 @@
   let adapter = LocalAdapter;
   if (CFG.dataSource === "supabase") {
     try { adapter = SupabaseAdapter(); }
-    catch (e) { console.error(e); }
+    catch (e) {
+      // Supabase ачаалагдаагүй үед захиалгыг хөтөч дээр нууцаар хадгалахгүй — алдааг ил харуулна
+      console.error(e);
+      const fail = async () => { throw new Error("Сервертэй холбогдож чадсангүй. Интернэтээ шалгаад хуудсаа дахин ачаална уу."); };
+      adapter = { mode: "offline" };
+      ["listProducts", "getProduct", "saveProduct", "deleteProduct", "placeOrder", "listOrders",
+       "updateOrderStatus", "trackOrder", "exportAll", "importAll", "resetDemo", "login"].forEach(k => { adapter[k] = fail; });
+      adapter.isLoggedIn = async () => false;
+      adapter.logout = async () => {};
+    }
   }
 
   window.Store = Object.assign(adapter, { cart: Cart, computeTotals, KEYS });

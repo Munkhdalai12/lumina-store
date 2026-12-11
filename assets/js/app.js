@@ -288,6 +288,7 @@
         }
         const inCart = Store.cart.get().filter(l => l.productId === p.id).reduce((s, l) => s + l.qty, 0);
         if (ready && inCart + sel.qty > p.stock) { U.toast(`Сагсанд аль хэдийн ${inCart} ширхэг байна. Үлдэгдэл ${p.stock}.`, "err"); return; }
+        if (inCart + sel.qty > 20) { U.toast("Нэг дор 20-оос олныг захиалах бол бидэнтэй холбогдоно уу", "err"); return; }
         Store.cart.add(p.id, sel.size, sel.qty);
         if (a === "buy") location.hash = "checkout";
         else U.toast("Сагсанд нэмэгдлээ", "ok", { href: "#cart", label: "Сагс үзэх" });
@@ -349,6 +350,7 @@
         const p = state.products.find(x => x.id === id);
         const next = line.qty + Number(b.dataset.d);
         if (p.availability === "ready" && next > p.stock) { U.toast(`Үлдэгдэл ${p.stock} ширхэг`, "err"); return; }
+        if (next > 20) { U.toast("Нэг дор 20-оос олныг захиалах бол бидэнтэй холбогдоно уу", "err"); return; }
         Store.cart.setQty(id, size, next);
         renderCart();
       }
@@ -464,7 +466,8 @@
           },
           deliveryMethod: method(),
           paymentMethod: form.elements.payment.value,
-          lines: Store.cart.get()
+          // Устсан/нуугдсан бараа сагсанд үлдсэн бол хасна
+          lines: cartLines().map(l => ({ productId: l.productId, size: l.size, qty: l.qty }))
         });
         Store.cart.clear();
         state.lastOrder = order;
@@ -659,6 +662,13 @@
     <li><span class="text-muted">Байршил:</span> ${esc(S.city)}</li>`;
 
   window.addEventListener("hashchange", route);
+  // Дэлгүүрээс устсан барааг сагснаас цэвэрлэнэ
+  Store.listProducts().then(list => {
+    const ids = new Set(list.map(p => p.id));
+    const lines = Store.cart.get();
+    const kept = lines.filter(l => ids.has(l.productId));
+    if (kept.length !== lines.length) Store.cart.set(kept);
+  }).catch(() => {});
   updateCartCount();
   route();
 })();
