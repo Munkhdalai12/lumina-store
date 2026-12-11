@@ -9,7 +9,7 @@
 @layer components {
   :root {
     color-scheme: dark;
-    --bg: #0b0b0c;
+    --bg: #000000;
     --panel: #141416;
     --panel-2: #1b1b1e;
     --line: #2a2a2f;
@@ -83,7 +83,7 @@
   .choice input { accent-color: var(--gold); margin-top: .3rem; width: 18px; height: 18px; }
 
   /* ---------- Карт, тэмдэг ---------- */
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; }
+  .card { background: rgba(16,16,18,.78); border: 1px solid rgba(212,175,106,.14); border-radius: 18px; box-shadow: 0 0 0 1px rgba(0,0,0,.4), 0 20px 60px -30px rgba(212,175,106,.25); }
   .badge { display: inline-flex; align-items: center; gap: .3rem; font-size: 12px; font-weight: 600; padding: .2rem .6rem; border-radius: 999px; white-space: nowrap; }
   .badge-ready { background: #15261b; color: var(--green); }
   .badge-pre { background: #2a2312; color: var(--gold-2); }
@@ -130,7 +130,7 @@
   .fade-in { animation: fade .35s ease both; }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }  /* transform-гүй: доод товчны мөр (position:fixed) зөв байрлана */
 
-  .velvet { background: radial-gradient(120% 90% at 70% 40%, #1d1a15 0%, #0e0e0f 55%, #0b0b0c 100%); }
+  .velvet { background: transparent; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { scrollbar-width: none; }
 
@@ -170,6 +170,35 @@
   }
   .toast a { color: var(--gold); font-weight: 600; margin-left: .6rem; text-decoration: underline; }
   html { -webkit-tap-highlight-color: transparent; }
+
+  /* ---------- Мэдрэгч дэвсгэр (хуруу/хулгана дагаж гэрэлтэнэ) ---------- */
+  .bg-fx { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #000; }
+  .bg-fx .glow { position: absolute; border-radius: 50%; will-change: transform; }
+  .bg-fx .g1 { width: 70vmax; height: 70vmax; left: -32vmax; top: 10vh;
+    background: radial-gradient(closest-side, rgba(212,175,106,.30), rgba(212,175,106,.09) 55%, transparent 72%);
+    animation: drift1 22s ease-in-out infinite alternate; }
+  .bg-fx .g2 { width: 60vmax; height: 60vmax; right: -28vmax; bottom: -30vmax;
+    background: radial-gradient(closest-side, rgba(243,223,174,.12), rgba(212,175,106,.04) 55%, transparent 72%);
+    animation: drift2 26s ease-in-out infinite alternate; }
+  .bg-fx .g3 { width: 40vmax; height: 40vmax; left: 45%; top: -18vmax;
+    background: radial-gradient(closest-side, rgba(138,106,50,.16), transparent 70%);
+    animation: drift1 30s ease-in-out infinite alternate-reverse; }
+  .bg-fx .streak { position: absolute; width: 2px; height: 46vh; right: 14vw; top: 6vh; transform: rotate(42deg); transform-origin: top;
+    background: linear-gradient(to bottom, transparent, rgba(243,223,174,.75), transparent);
+    box-shadow: 0 0 18px 2px rgba(212,175,106,.45); opacity: .55; animation: shine 7s ease-in-out infinite; }
+  .bg-fx .spot { position: absolute; left: 0; top: 0; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(212,175,106,.22), rgba(212,175,106,.07) 50%, transparent 72%);
+    transform: translate3d(var(--x, 50vw), var(--y, 30vh), 0); opacity: 0; transition: opacity .5s ease; }
+  .bg-fx.active .spot { opacity: 1; }
+  .bg-fx .grain { position: absolute; inset: 0; opacity: .06;
+    background-image: radial-gradient(rgba(255,255,255,.6) .6px, transparent .6px); background-size: 3px 3px; }
+  .ripple { position: fixed; z-index: 90; pointer-events: none; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
+    border: 1.5px solid rgba(243,223,174,.8); box-shadow: 0 0 14px rgba(212,175,106,.6); animation: ripple .7s ease-out forwards; }
+  @keyframes ripple { to { transform: scale(9); opacity: 0; } }
+  @keyframes drift1 { from { transform: translate3d(0,0,0); } to { transform: translate3d(8vw,-6vh,0); } }
+  @keyframes drift2 { from { transform: translate3d(0,0,0); } to { transform: translate3d(-10vw,-8vh,0); } }
+  @keyframes shine { 0%,100% { opacity: .25; } 50% { opacity: .75; } }
+  @media (max-width: 767px) { .bg-fx .spot { width: 360px; height: 360px; margin: -180px 0 0 -180px; } .bg-fx .streak { right: 6vw; height: 30vh; } }
 }
 
 @media (prefers-reduced-motion: reduce) {
