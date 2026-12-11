@@ -46,10 +46,11 @@ window.LUMINA_CONFIG = {
   },
 
   // Өгөгдлийн эх үүсвэр: "local" (localStorage, demo) эсвэл "supabase"
-  dataSource: "local",
+  dataSource: "supabase",
   supabase: {
-    url: "",              // https://xxxx.supabase.co
-    anonKey: ""           // public anon key (service_role key-г ХЭЗЭЭ Ч энд бүү тавь)
+    url: "https://gjrvpolcjgpwexulvvtp.supabase.co",
+    // Publishable key — нийтэд харагдаж болно (RLS хамгаална). Secret key-г ХЭЗЭЭ Ч энд бүү тавь.
+    anonKey: "sb_publishable_NFRNALMEg9_MqcD-im4ngQ_dKvoOPhr"
   },
 
   admin: {
