@@ -148,10 +148,15 @@ begin
   where code = p_code;
 end $$;
 
+-- Postgres анхдагчаар функцийг PUBLIC-д нээдэг тул эхлээд хаагаад, зөвхөн хэрэгтэйд нь олгоно
+revoke execute on function public.place_order(jsonb, text, text, jsonb) from public;
+revoke execute on function public.track_order(text, text) from public;
+revoke execute on function public.set_order_status(text, text) from public, anon;
+revoke execute on function public.is_admin() from public, anon;
 grant execute on function public.place_order(jsonb, text, text, jsonb) to anon, authenticated;
 grant execute on function public.track_order(text, text) to anon, authenticated;
 grant execute on function public.set_order_status(text, text) to authenticated;
-grant execute on function public.is_admin() to anon, authenticated;
+grant execute on function public.is_admin() to authenticated;
 
 -- ---------- Data API хандах эрх ----------
 -- (Шинэ project-д "Grant API access to new tables automatically" унтраалттай байж болох тул тодорхой зааж өгнө)
