@@ -58,6 +58,7 @@
   const pieceCls = (p, i = 0) => isCutout(p, i) ? " cutout" : isPhoto(p, i) ? " photo" : "";
   const priceLine = p => `${money(p.price)} · ${p.availability === "preorder" ? "Захиалгаар" : p.stock > 0 ? "Бэлэн" : "Дууссан"}`;
 
+  let rackAC = null;
   function rackItems() {
     return state.products.filter(p => state.cat === "all" || p.category === state.cat);
   }
@@ -84,11 +85,14 @@
             </button></li>`).join("")}
           </ul>
         </div>
+        <button class="rack-arrow prev" data-rscroll="-1" aria-label="Өмнөх бараанууд"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button class="rack-arrow next" data-rscroll="1" aria-label="Дараагийн бараанууд"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        <div class="rack-progress" id="rackProgress" hidden><span></span></div>
         ${list.length ? "" : `<p class="text-center text-muted py-16">Энэ ангилалд бараа алга.</p>`}
       </div>
       <div class="rack-label max-w-site mx-auto px-4" aria-live="polite">
         <p id="rackName" class="font-display text-[24px] sm:text-[28px] leading-tight">&nbsp;</p>
-        <p id="rackMeta" class="text-gold text-[15px] mt-1"><span class="hidden sm:inline">Бараан дээр хулганаа аваачиж, дарж үзнэ үү</span><span class="sm:hidden">Хажуу тийш гүйлгэж, бараан дээр дарна уу</span></p>
+        <p id="rackMeta" class="text-gold text-[15px] mt-1"><span class="hidden sm:inline">Зүүн, баруун тийш гүйлгэж бүх барааг үзээд, дарж сонгоно уу</span><span class="sm:hidden">Зүүн, баруун тийш гүйлгэж, бараан дээр дарна уу</span></p>
       </div>
       <div class="text-center mt-4 mb-10"><a href="#shop" class="btn-ghost">Бүх барааг жагсаалтаар харах</a></div>
       <div class="marquee" aria-hidden="true"><div class="track">${
@@ -126,9 +130,51 @@
     rack.addEventListener("pointerleave", () => show(null));
     rack.addEventListener("focusin", e => { const b = e.target.closest("[data-look]"); if (b) show(b.dataset.look); });
 
+    // Өлгүүрийг зүүн/баруун тийш гүйлгэх
+    rackAC?.abort(); rackAC = new AbortController();
+    const sig = { signal: rackAC.signal };
+    const sc = document.getElementById("rackScroll"), wrap = sc.parentElement;
+    const prog = document.getElementById("rackProgress"), bar = prog.firstElementChild;
+    const update = () => {
+      const max = sc.scrollWidth - sc.clientWidth;
+      wrap.classList.toggle("can-left", sc.scrollLeft > 4);
+      wrap.classList.toggle("can-right", sc.scrollLeft < max - 4);
+      prog.hidden = max <= 4;
+      if (max > 4) bar.style.transform = `scaleX(${Math.min(1, (sc.clientWidth + sc.scrollLeft) / sc.scrollWidth)})`;
+    };
+    sc.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update, { passive: true, ...sig });
+    sc.querySelectorAll("img").forEach(im => im.addEventListener("load", update, { once: true }));
+    update(); requestAnimationFrame(update);
+    // Хулганаар чирж гүйлгэх (утсанд хуруугаар шууд гүйлгэнэ)
+    let drag = null;
+    sc.addEventListener("pointerdown", e => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      drag = { x: e.clientX, left: sc.scrollLeft, moved: false };
+    });
+    window.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) > 6) { drag.moved = true; sc.classList.add("dragging"); }
+      if (drag.moved) sc.scrollLeft = drag.left - dx;
+    }, sig);
+    window.addEventListener("pointerup", () => {
+      if (drag?.moved) { const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; sc.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => sc.removeEventListener("click", stop, true), 50); }
+      drag = null; sc.classList.remove("dragging");
+    }, sig);
+    // Хулганы дугуйг босоо гүйлгэхэд өлгүүр хэвтээгээр гүйнэ (төгсгөлд нь хүрвэл хуудас үргэлжлэн гүйнэ)
+    sc.addEventListener("wheel", e => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) return;
+      const max = sc.scrollWidth - sc.clientWidth;
+      if ((e.deltaY > 0 && sc.scrollLeft >= max - 2) || (e.deltaY < 0 && sc.scrollLeft <= 2)) return;
+      e.preventDefault(); sc.scrollLeft += e.deltaY;
+    }, { passive: false });
+
     app.onclick = e => {
       const c = e.target.closest("[data-rcat]");
       if (c) { state.cat = c.dataset.rcat; renderHome(); return; }
+      const ar = e.target.closest("[data-rscroll]");
+      if (ar) { sc.scrollBy({ left: Number(ar.dataset.rscroll) * sc.clientWidth * 0.8, behavior: "smooth" }); return; }
       const b = e.target.closest("[data-look]");
       if (b) openStage(b.dataset.look);
     };

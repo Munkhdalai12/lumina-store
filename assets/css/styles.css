@@ -203,10 +203,13 @@
   /* ---------- ӨЛГҮҮР (Rack) — нүүр хуудас ---------- */
   .rack-home { overflow-x: clip; }
   .rack-wrap { position: relative; padding: 18px 0 6px; }
-  .rack-scroll { overflow-x: auto; overflow-y: visible; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .rack-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch; cursor: grab; }
+  .rack-scroll.dragging { cursor: grabbing; scroll-snap-type: none; }
+  .rack-scroll.dragging .hang { pointer-events: none; }
   .rack-scroll::-webkit-scrollbar { display: none; }
-  .rack { position: relative; display: flex; justify-content: center; align-items: flex-start; gap: 4px;
-    min-width: max-content; margin: 0 auto; padding: 0 clamp(24px, 6vw, 90px) 40px; list-style: none; }
+  .rack { position: relative; display: flex; justify-content: flex-start; align-items: flex-start; gap: 4px;
+    width: max-content; margin: 0 auto; padding: 0 clamp(20px, 5vw, 72px) 64px; list-style: none; }
   .rail { position: absolute; left: 8px; right: 8px; top: 0; height: 9px; border-radius: 9px; z-index: 2;
     background: linear-gradient(180deg, #fbe9b8 0%, #d4af6a 45%, #6e5226 100%);
     box-shadow: 0 10px 24px rgba(0,0,0,.7), 0 0 30px rgba(212,175,106,.18); }
@@ -214,7 +217,7 @@
     background: linear-gradient(90deg, #8a6a32, #f3dfae, #8a6a32); box-shadow: 0 6px 10px rgba(0,0,0,.6); }
   .rail::before { left: -4px; } .rail::after { right: -4px; }
   .rack li { flex: none; scroll-snap-align: center; }
-  .hang { position: relative; display: block; width: clamp(84px, calc((100vw - 240px) / var(--n, 12)), 124px); padding: 0; border: 0; background: none;
+  .hang { position: relative; display: block; width: clamp(100px, 8.4vw, 124px); padding: 0; border: 0; background: none;
     cursor: pointer; transform-origin: 50% 0; animation: sway 6s ease-in-out infinite; animation-delay: calc(var(--i) * -0.7s);
     transition: opacity .3s ease, filter .3s ease; }
   .hang .hook { display: block; width: 30px; height: 34px; margin: -3px auto 0; position: relative; z-index: 3; }
@@ -229,6 +232,21 @@
   .hang:focus-visible .piece { outline: 2px solid var(--gold); outline-offset: 6px; border-radius: 8px; }
   @keyframes sway { 0%,100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.1deg); } }
   .rack-label { min-height: 3.4em; text-align: center; }
+  /* Өлгүүрийг гүйлгэх сум, ирмэгийн бүдэгрэл, явцын зураас */
+  .rack-wrap::before, .rack-wrap::after { content: ""; position: absolute; top: 0; bottom: 0; width: clamp(28px, 6vw, 90px); z-index: 6;
+    pointer-events: none; opacity: 0; transition: opacity .3s; }
+  .rack-wrap::before { left: 0; background: linear-gradient(90deg, var(--bg), transparent); }
+  .rack-wrap::after { right: 0; background: linear-gradient(270deg, var(--bg), transparent); }
+  .rack-wrap.can-left::before, .rack-wrap.can-right::after { opacity: 1; }
+  .rack-arrow { position: absolute; top: 42%; z-index: 7; width: 48px; height: 48px; border-radius: 999px; display: grid; place-items: center;
+    background: rgba(12,12,12,.82); border: 1px solid rgba(212,175,106,.45); color: var(--gold-2); cursor: pointer;
+    box-shadow: 0 10px 30px rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity .25s, transform .2s, background .2s; }
+  .rack-arrow:hover { background: rgba(40,32,18,.95); transform: scale(1.06); }
+  .rack-arrow.prev { left: max(8px, 1.5vw); } .rack-arrow.next { right: max(8px, 1.5vw); }
+  .rack-wrap.can-left .rack-arrow.prev, .rack-wrap.can-right .rack-arrow.next { opacity: 1; pointer-events: auto; }
+  .rack-progress { width: min(260px, 50vw); height: 3px; margin: 2px auto 0; border-radius: 3px; background: rgba(212,175,106,.16); overflow: hidden; }
+  .rack-progress span { display: block; height: 100%; border-radius: 3px; background: var(--gold); transform-origin: 0 50%; transition: transform .15s linear; }
+  @media (max-width: 639px) { .rack-arrow { width: 40px; height: 40px; top: 38%; } }
 
   /* Гүйдэг тууз */
   .marquee { overflow: hidden; background: linear-gradient(90deg, #8a6a32, #d4af6a 30%, #f3dfae 50%, #d4af6a 70%, #8a6a32);
