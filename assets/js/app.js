@@ -519,7 +519,7 @@
           <fieldset class="space-y-4">
             <legend class="font-display text-[26px] mb-3">Таны мэдээлэл</legend>
             <div class="grid gap-4 sm:grid-cols-2">
-              <div class="field"><label for="f-name">Нэр *</label><input id="f-name" name="name" class="input" autocomplete="name" required><p class="err-msg" data-err="name"></p></div>
+              <div class="field"><label for="f-name">Нэр *</label><input id="f-name" name="name" class="input" autocomplete="name" maxlength="80" required><p class="err-msg" data-err="name"></p></div>
               <div class="field"><label for="f-phone">Утасны дугаар *</label><input id="f-phone" name="phone" class="input" type="tel" inputmode="numeric" maxlength="12" autocomplete="tel" placeholder="99112233" required><p class="err-msg" data-err="phone"></p></div>
             </div>
           </fieldset>
@@ -534,7 +534,7 @@
               <div class="field"><label for="f-district">Дүүрэг *</label>
                 <select id="f-district" name="district" class="input"><option value="">Сонгох</option>${CFG.delivery.districts.map(d => `<option>${esc(d)}</option>`).join("")}</select>
                 <p class="err-msg" data-err="district"></p></div>
-              <div class="field"><label for="f-address">Дэлгэрэнгүй хаяг *</label><input id="f-address" name="address" class="input" placeholder="Хороо, байр, орц, тоот" autocomplete="street-address"><p class="err-msg" data-err="address"></p></div>
+              <div class="field"><label for="f-address">Дэлгэрэнгүй хаяг *</label><input id="f-address" name="address" class="input" placeholder="Хороо, байр, орц, тоот" autocomplete="street-address" maxlength="300"><p class="err-msg" data-err="address"></p></div>
             </div>
           </fieldset>
 
@@ -546,7 +546,7 @@
               <span><b class="block">QPay</b><span class="text-muted text-[14px]">${CFG.payments.qpay ? "QR кодоор төлөх" : "Тун удахгүй"}</span></span></label>
           </fieldset>
 
-          <div class="field"><label for="f-note">Нэмэлт тэмдэглэл</label><textarea id="f-note" name="note" class="input" placeholder="Жишээ нь: хүргэлтийн цаг, бөгжний сийлбэрийн текст"></textarea></div>
+          <div class="field"><label for="f-note">Нэмэлт тэмдэглэл</label><textarea id="f-note" name="note" class="input" maxlength="500" placeholder="Жишээ нь: хүргэлтийн цаг, бөгжний сийлбэрийн текст"></textarea></div>
         </div>
 
         <aside class="card p-6 lg:sticky lg:top-24">

@@ -291,7 +291,7 @@
       o.items.map(i => `${i.name}${i.size ? " (" + i.size + ")" : ""} x${i.qty}`).join("; "),
       o.subtotal, o.deliveryFee, o.total, ORDER_STATUS[o.status].label
     ]));
-    const csv = "﻿" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const csv = "﻿" + rows.map(r => r.map(v => { let t = String(v ?? ""); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }).join(",")).join("\n");
     download(`lumina-orders-${new Date().toLocaleDateString("en-CA")}.csv`, csv, "text/csv");
   }
 
@@ -739,5 +739,11 @@ select id from auth.users where email = 'шинэ@имэйл';</pre>
     if (p.type === "text") p.closest(".pw-wrap").querySelector(".pw-eye").click();
   }, true);
 
+  // Админ хуудсыг өөр сайтын дотор (iframe) нээхийг хориглоно
+  if (window.top !== window.self && /github\.io$/.test(location.hostname)) {
+    document.body.innerHTML = '<p style="padding:40px;text-align:center">Админ хуудсыг шууд хаягаар нь нээнэ үү.</p>';
+    try { window.top.location = window.self.location.href; } catch {}
+    return;
+  }
   boot();
 })();
