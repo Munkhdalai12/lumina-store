@@ -31,8 +31,12 @@ lumina-store/
 │       └── admin.js        # Админ самбар
 ├── src/
 │   └── tailwind.css        # Tailwind эх файл (өнгө, фонтын тохиргоо)
+├── privacy.html            # Нууцлалын бодлого (Meta app-д шаардлагатай)
 ├── supabase/
-│   └── schema.sql          # Supabase хүснэгт, RLS, функцууд
+│   ├── schema.sql          # Supabase хүснэгт, RLS, функцууд
+│   ├── seed.sql            # Жишээ бараа
+│   ├── instagram_bot.sql   # Instagram ботын хүснэгтүүд
+│   └── functions/instagram-webhook/index.ts   # Instagram AI бот
 ├── docs/
 │   └── PROMPT.md           # AI-д өгөх prompt
 ├── package.json            # Tailwind бүтээх скрипт
@@ -124,6 +128,28 @@ UI код зөвхөн `Store.listProducts()`, `Store.placeOrder()`, `Store.trac
 QPay-ээр төлбөр авахын тулд эхлээд банк/QPay-тэй **merchant гэрээ** байгуулж client ID, secret авна. Тэдгээрийг **зөвхөн серверт** (Supabase Edge Function эсвэл Vercel serverless) хадгалж invoice үүсгэнэ. Callback ирэхэд захиалгын төлвийг `paid` болгоно. Бэлэн болмогц `config.js` → `payments.qpay: true`. Дэлгэрэнгүй prompt-ыг `docs/PROMPT.md`-ээс үзнэ үү.
 
 ---
+
+## 6б. Instagram AI бот
+
+Reel/пост дээр түлхүүр үгтэй (жишээ нь "үнэ") коммент бичсэн хүнд бот автоматаар DM илгээж, DM-д Claude AI дэлгүүрийн **бодит бараа, үнэ, үлдэгдлээр** Монгол хэлээр хариулна. Мэдэхгүй асуулт, гомдол, буцаалт гэх мэт тохиолдолд тухайн хүнийг **танд шилжүүлж** бот зогсоно. Мөн та Instagram апп-аас өөрөө хариулбал бот тэр хүнд автоматаар зогсоно. Удирдлага: **Админ → Instagram бот**.
+
+| Файл | Үүрэг |
+|---|---|
+| `supabase/instagram_bot.sql` | Ботын хүснэгтүүд (тохиргоо, яриа, мессеж) |
+| `supabase/functions/instagram-webhook/index.ts` | Meta webhook хүлээн авч AI-аар хариулдаг функц |
+| `privacy.html` | Meta app-д шаардлагатай нууцлалын бодлого + мэдээлэл устгах заавар |
+
+**Тохируулах дараалал:**
+1. Supabase SQL Editor дээр `supabase/instagram_bot.sql`-ийг ажиллуулна.
+2. Supabase → Edge Functions → **Deploy a new function** → нэр `instagram-webhook` → `index.ts`-ийн кодыг хуулна → **Verify JWT унтраана** → Deploy.
+3. [developers.facebook.com](https://developers.facebook.com) → **Create App** → Instagram product → *API setup with Instagram login*:
+   - Instagram professional (business) аккаунтаа нэмж **access token** үүсгэнэ;
+   - Webhook: Callback URL = `https://<project>.supabase.co/functions/v1/instagram-webhook`, Verify token = өөрийн сонгосон нууц үг; **messages**, **comments** талбарыг subscribe хийнэ;
+   - App settings → Privacy policy URL = `.../privacy.html`, Data deletion URL = `.../privacy.html#data-deletion`; app-ийг **Live** болгоно.
+4. Supabase → Edge Functions → **Secrets**: `IG_ACCESS_TOKEN`, `IG_APP_SECRET` (Instagram app secret), `IG_VERIFY_TOKEN`, `ANTHROPIC_API_KEY` ([console.anthropic.com](https://console.anthropic.com)).
+5. Админ → Instagram бот → тохиргоо (данс, цаг, түлхүүр үг) → **Ботыг асаах**.
+
+> Instagram access token ~60 хоногт дуусдаг. Дуусахаас өмнө Meta app дээр шинэчлээд `IG_ACCESS_TOKEN`-оо солино.
 
 ## 7. Утсан дээр апп шиг ашиглах
 

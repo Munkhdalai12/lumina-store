@@ -126,6 +126,58 @@
     return (p.images && p.images[i]) || placeholderImage(p.category);
   }
 
+  /* ---------- Өлгүүрт зориулсан тунгалаг зураг (зураггүй бараанд) ----------
+     viewBox 200×300, дээд төв (100,0) нь өлгөх цэг. */
+  const TINTS = [["#1c1c1f", "#0f0f11"], ["#ece6da", "#cfc6b4"], ["#26324a", "#141c2c"], ["#5e1d27", "#3a1018"], ["#c9a15a", "#8a6a32"], ["#3b3b3f", "#232326"]];
+  function hashNum(s) { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+  const _rackCache = {};
+  function rackArt(p, back = false) {
+    const key = p.id + (back ? "b" : "f");
+    if (_rackCache[key]) return _rackCache[key];
+    const silver = /мөнгө|ган|silver/i.test(p.material || "") && !/алт/i.test(p.material || "");
+    const metal = silver
+      ? `<linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#c9ccd2"/><stop offset="1" stop-color="#7d828b"/></linearGradient>`
+      : `<linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe9b8"/><stop offset=".5" stop-color="#d4af6a"/><stop offset="1" stop-color="#7a5a26"/></linearGradient>`;
+    const [c1, c2] = TINTS[hashNum(p.id) % TINTS.length];
+    let art = "";
+    if (p.category === "apparel") {
+      const light = c1 === "#ece6da" || c1 === "#c9a15a";
+      const ink = light ? "#1a1a1a" : "#e9d9ae";
+      art = `<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+        <path d="M62 34 L18 62 L34 112 L52 104 L52 288 L148 288 L148 104 L166 112 L182 62 L138 34 Q100 62 62 34Z" fill="url(#t)" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>
+        <path d="M62 34 Q100 62 138 34" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="5"/>
+        <path d="M52 104 L52 288 L70 288 L66 110Z" fill="rgba(0,0,0,.18)"/>
+        ${back ? `<text x="100" y="128" font-family="Georgia,serif" font-size="13" letter-spacing="3" text-anchor="middle" fill="${ink}" opacity=".85">LUMINA</text>`
+               : `<text x="100" y="150" font-family="Georgia,serif" font-weight="700" font-size="24" letter-spacing="2" text-anchor="middle" fill="${ink}">LUMINA</text>
+                  <text x="100" y="170" font-family="Georgia,serif" font-size="9" letter-spacing="3" text-anchor="middle" fill="${ink}" opacity=".8">FASHION · JEWELRY</text>`}`;
+    } else if (p.category === "necklace") {
+      art = `<path d="M100 8 C40 30 44 150 100 196 C156 150 160 30 100 8" fill="none" stroke="url(#m)" stroke-width="4" stroke-dasharray="2 5" stroke-linecap="round"/>
+        <path d="M100 196 l18 20 -18 40 -18 -40z" fill="url(#m)"/><path d="M82 216 h36" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>`;
+    } else if (p.category === "bracelet") {
+      let links = "";
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * Math.PI * 2, x = 100 + Math.sin(a) * 52, y = 118 - Math.cos(a) * 92;
+        links += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="9" ry="6" transform="rotate(${(a * 57.3).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="none" stroke="url(#m)" stroke-width="4"/>`;
+      }
+      art = links;
+    } else if (p.category === "ring") {
+      art = `<path d="M100 6 V110" stroke="url(#m)" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <circle cx="100" cy="170" r="46" fill="none" stroke="url(#m)" stroke-width="12"/>
+        <path d="M82 124 l18 -22 18 22 -18 12z" fill="url(#m)"/><path d="M82 124 h36" stroke="rgba(0,0,0,.35)" stroke-width="1.2"/>`;
+    } else {
+      art = `<path d="M70 6 V60 M130 6 V60" stroke="url(#m)" stroke-width="1.5"/>
+        <circle cx="70" cy="70" r="9" fill="none" stroke="url(#m)" stroke-width="4"/><circle cx="130" cy="70" r="9" fill="none" stroke="url(#m)" stroke-width="4"/>
+        <path d="M70 80 v26 M130 80 v26" stroke="url(#m)" stroke-width="3"/>
+        <path d="M70 106 l20 40 -20 56 -20 -56z M130 106 l20 40 -20 56 -20 -56z" fill="url(#m)"/>`;
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><defs>${metal}</defs>${art}</svg>`;
+    return (_rackCache[key] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg));
+  }
+  /** Өлгүүрт харуулах зураг: оруулсан зураг байвал түүнийг, үгүй бол тунгалаг дүрс */
+  function rackImage(p, i = 0) {
+    return (p.images && p.images[i]) || rackArt(p, i > 0);
+  }
+
   /** Админ зураг оруулахад: том зургийг 900px JPEG болгон жижигрүүлнэ */
   function resizeImage(file, max = 900, quality = 0.82) {
     return new Promise((resolve, reject) => {
@@ -138,7 +190,11 @@
         c.height = Math.round(img.height * r);
         c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
-        resolve(c.toDataURL("image/jpeg", quality));
+        // PNG (ар талгүй, тайрсан зураг) бол тунгалаг байдлыг хадгална — өлгүүрт гоё харагдана
+        if (/png|webp/.test(file.type)) {
+          const w = c.toDataURL("image/webp", 0.9);
+          resolve(w.startsWith("data:image/webp") ? w : c.toDataURL("image/png"));
+        } else resolve(c.toDataURL("image/jpeg", quality));
       };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Зураг уншиж чадсангүй")); };
       img.src = url;
@@ -201,6 +257,6 @@
     CFG, CATEGORIES, ORDER_STATUS, STATUS_FLOW,
     esc, money, catName, uid, orderCode, normalizePhone, isValidPhone,
     fmtDate, isToday, sha256, debounce, deliveryFee,
-    placeholderImage, productImage, resizeImage, toast, confirmBox, copyText
+    placeholderImage, productImage, rackImage, resizeImage, toast, confirmBox, copyText
   };
 })();

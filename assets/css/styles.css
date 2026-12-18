@@ -199,8 +199,104 @@
   @keyframes drift2 { from { transform: translate3d(0,0,0); } to { transform: translate3d(-10vw,-8vh,0); } }
   @keyframes shine { 0%,100% { opacity: .25; } 50% { opacity: .75; } }
   @media (max-width: 767px) { .bg-fx .spot { width: 360px; height: 360px; margin: -180px 0 0 -180px; } .bg-fx .streak { right: 6vw; height: 30vh; } }
+
+  /* ---------- ӨЛГҮҮР (Rack) — нүүр хуудас ---------- */
+  .rack-home { overflow-x: clip; }
+  .rack-wrap { position: relative; padding: 18px 0 6px; }
+  .rack-scroll { overflow-x: auto; overflow-y: visible; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .rack-scroll::-webkit-scrollbar { display: none; }
+  .rack { position: relative; display: flex; justify-content: center; align-items: flex-start; gap: 4px;
+    min-width: max-content; margin: 0 auto; padding: 0 clamp(24px, 6vw, 90px) 40px; list-style: none; }
+  .rail { position: absolute; left: 8px; right: 8px; top: 0; height: 9px; border-radius: 9px; z-index: 2;
+    background: linear-gradient(180deg, #fbe9b8 0%, #d4af6a 45%, #6e5226 100%);
+    box-shadow: 0 10px 24px rgba(0,0,0,.7), 0 0 30px rgba(212,175,106,.18); }
+  .rail::before, .rail::after { content: ""; position: absolute; top: -7px; width: 12px; height: 24px; border-radius: 4px;
+    background: linear-gradient(90deg, #8a6a32, #f3dfae, #8a6a32); box-shadow: 0 6px 10px rgba(0,0,0,.6); }
+  .rail::before { left: -4px; } .rail::after { right: -4px; }
+  .rack li { flex: none; scroll-snap-align: center; }
+  .hang { position: relative; display: block; width: clamp(84px, calc((100vw - 240px) / var(--n, 12)), 124px); padding: 0; border: 0; background: none;
+    cursor: pointer; transform-origin: 50% 0; animation: sway 6s ease-in-out infinite; animation-delay: calc(var(--i) * -0.7s);
+    transition: opacity .3s ease, filter .3s ease; }
+  .hang .hook { display: block; width: 30px; height: 34px; margin: -3px auto 0; position: relative; z-index: 3; }
+  .hang .piece { display: block; height: clamp(150px, 15vw, 210px); margin-top: -4px;
+    transition: transform .45s cubic-bezier(.2,.8,.2,1.2); transform-origin: 50% 0; filter: drop-shadow(0 18px 18px rgba(0,0,0,.65)); }
+  .hang .piece img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 0; pointer-events: none; }
+  .hang .piece.photo img { object-fit: cover; border-radius: 10px; border: 1px solid rgba(212,175,106,.35); }
+  .rack:hover .hang, .rack:focus-within .hang { opacity: .45; filter: saturate(.6); }
+  .rack .hang:hover, .rack .hang:focus-visible { opacity: 1; filter: none; animation-play-state: paused; z-index: 5; }
+  .rack .hang:hover .piece, .rack .hang:focus-visible .piece { transform: translateY(10px) scale(1.16); }
+  .hang:focus-visible { outline: none; }
+  .hang:focus-visible .piece { outline: 2px solid var(--gold); outline-offset: 6px; border-radius: 8px; }
+  @keyframes sway { 0%,100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.1deg); } }
+  .rack-label { min-height: 3.4em; text-align: center; }
+
+  /* Гүйдэг тууз */
+  .marquee { overflow: hidden; background: linear-gradient(90deg, #8a6a32, #d4af6a 30%, #f3dfae 50%, #d4af6a 70%, #8a6a32);
+    color: #120e05; transform: rotate(-1.2deg); margin: 0 -2vw; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+  .marquee .track { display: flex; width: max-content; animation: marquee 28s linear infinite; }
+  .marquee span { white-space: nowrap; padding: 9px 0; font-weight: 800; font-size: 14px; letter-spacing: .06em; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+
+  /* ---------- ТАЙЗ (нэг бараа томоор) ---------- */
+  .stage { position: fixed; inset: 0; z-index: 60; background: #000;
+    display: grid; grid-template-rows: auto 1fr auto; animation: fade .3s ease both; overflow-y: auto; }
+  .stage-top { display: flex; justify-content: space-between; align-items: center; padding: 16px max(4vw,16px); }
+  .stage-main { position: relative; display: grid; grid-template-columns: 1fr minmax(0, 520px) 1fr; align-items: start; padding-top: 8px; }
+  .stage-rail { position: absolute; left: 6%; right: 6%; top: 0; height: 7px; border-radius: 7px; opacity: .9;
+    background: linear-gradient(180deg, #fbe9b8, #d4af6a 45%, #6e5226); box-shadow: 0 8px 20px rgba(0,0,0,.7); }
+  .ghost { justify-self: center; width: min(22vw, 170px); height: 300px; opacity: .22; filter: blur(5px) saturate(.5); pointer-events: none; }
+  .ghost img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 0; }
+  .hero-hang { position: relative; justify-self: center; width: min(78vw, 300px); transform-origin: 50% 0; animation: sway 7s ease-in-out infinite; }
+  .hero-hang .hook { display: block; width: 44px; height: 50px; margin: -6px auto 0; }
+  .hero-hang .piece { height: min(52vh, 420px); margin-top: -6px; filter: drop-shadow(0 26px 30px rgba(0,0,0,.75)); }
+  .hero-hang .piece img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 0; transition: opacity .25s; }
+  .hero-hang .piece.photo img { object-fit: cover; border-radius: 14px; border: 1px solid rgba(212,175,106,.35); }
+  .tags { position: absolute; left: calc(100% + 6px); top: 0; display: flex; gap: 8px; }
+  .tag { position: relative; display: flex; flex-direction: column; align-items: center; background: none; border: 0; padding: 0; cursor: pointer;
+    transform-origin: 50% 0; transition: transform .3s; }
+  .tag .str { width: 1px; height: calc(34px + var(--o) * 14px); background: rgba(243,223,174,.6); }
+  .tag .card { min-width: 34px; padding: 14px 6px 10px; border-radius: 4px 4px 7px 7px; font-size: 12px; font-weight: 700; letter-spacing: .04em;
+    background: #f3efe6; color: #111; writing-mode: vertical-rl; text-orientation: mixed; box-shadow: 0 8px 14px rgba(0,0,0,.5); position: relative; }
+  .tag .card::before { content: ""; position: absolute; top: 5px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #000; }
+  .tag[aria-pressed="true"] .card { background: linear-gradient(180deg, #f7e6b5, #d4af6a); }
+  .tag:hover { transform: rotate(-6deg); }
+  .tag.swing { animation: tagswing .7s ease; }
+  @keyframes tagswing { 0% { transform: rotate(0); } 30% { transform: rotate(-14deg); } 60% { transform: rotate(8deg); } 100% { transform: rotate(0); } }
+  .stage-nav { position: absolute; top: 40%; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(243,223,174,.5);
+    color: var(--ink); background: rgba(0,0,0,.4); display: grid; place-items: center; font-size: 20px; cursor: pointer; z-index: 3; }
+  .stage-nav:hover { border-color: var(--gold); color: var(--gold-2); }
+  .stage-nav.prev { left: max(3vw, 10px); } .stage-nav.next { right: max(3vw, 10px); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .seg button { min-height: 34px; padding: 0 14px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #000; }
+  @media (max-width: 767px) {
+    .stage { padding-bottom: env(safe-area-inset-bottom); }
+    .stage-main { grid-template-columns: minmax(0, 1fr); }
+    .ghost { display: none; }
+    .tags { left: auto; right: -2px; top: 10px; flex-direction: column; gap: 4px; }
+    .tag { flex-direction: row; }
+    .tag .str { width: calc(10px + var(--o) * 4px); height: 1px; }
+    .tag .card { writing-mode: horizontal-tb; padding: 6px 10px 6px 16px; min-width: 0; }
+    .tag .card::before { top: 50%; left: 5px; margin: -3px 0 0; }
+    .hero-hang { width: min(62vw, 260px); }
+    .stage-nav { top: 34%; width: 40px; height: 40px; }
+  }
+
+  /* Ар талгүй бодит зураг: зургийн өлгүүр шууд төмрөөс өлгөгдөнө */
+  .hang .piece.cutout { margin-top: -2px; height: clamp(170px, 17vw, 240px); }
+  .hero-hang .piece.cutout { margin-top: -4px; height: min(60vh, 520px); }
+  .hang .piece.cutout img, .hero-hang .piece.cutout img { object-fit: contain; object-position: 50% 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Ар талгүй (тайрсан) барааны зураг картанд бүтнээрээ багтана */
+img[src$=".webp"]:not(.keep-cover), img[src$=".png"]:not(.keep-cover),
+img[src^="data:image/webp"]:not(.keep-cover), img[src^="data:image/png"]:not(.keep-cover) {
+  object-fit: contain; object-position: 50% 0;
+}
+.product-card .ph:has(img[src$=".webp"]), .card:has(> img#mainImg[src$=".webp"]) {
+  background: radial-gradient(80% 70% at 50% 35%, #1d1a14, #0b0b0c);
 }

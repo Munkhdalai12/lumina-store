@@ -38,6 +38,10 @@
     const n = st.orders.filter(o => o.status === "new").length;
     const b = document.getElementById("newBadge");
     b.textContent = n; b.className = n ? "ml-1 badge tone-gold" : "hidden";
+    if (Store.mode === "supabase") Store.listConversations().then(cs => {
+      const w = cs.filter(c => c.paused).length, bb = document.getElementById("botBadge");
+      bb.textContent = w; bb.className = w ? "ml-1 badge tone-gold" : "hidden";
+    }).catch(() => {});
   }
 
   document.getElementById("tabs").addEventListener("click", e => {
@@ -48,7 +52,7 @@
   function render() {
     document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === st.tab)));
     view.onclick = null; view.oninput = null; view.onchange = null;
-    ({ dash: renderDash, orders: renderOrders, products: renderProducts, settings: renderSettings })[st.tab]();
+    ({ dash: renderDash, orders: renderOrders, products: renderProducts, bot: renderBot, settings: renderSettings })[st.tab]();
   }
 
   const statusBadge = s => `<span class="badge tone-${ORDER_STATUS[s].tone}">${ORDER_STATUS[s].label}</span>`;
@@ -331,6 +335,105 @@
         U.toast(isNew ? "Бараа нэмэгдлээ" : "Хадгаллаа");
       } catch (err) { U.toast(err.message, "err"); }
     });
+  }
+
+  /* ---------------- INSTAGRAM БОТ ---------------- */
+  async function renderBot() {
+    view.innerHTML = `${h1("Instagram бот")}<p class="text-muted">Ачааллаж байна…</p>`;
+    if (Store.mode !== "supabase") {
+      view.innerHTML = `${h1("Instagram бот")}<div class="card p-6 text-muted">Instagram бот зөвхөн Supabase-тэй холбогдсон үед ажиллана.</div>`;
+      return;
+    }
+    let s, convs;
+    try { [s, convs] = await Promise.all([Store.getBotSettings(), Store.listConversations()]); }
+    catch (e) {
+      view.innerHTML = `${h1("Instagram бот")}<div class="card p-6"><p>Ботын хүснэгт олдсонгүй.</p>
+        <p class="text-muted text-[15px] mt-2">Supabase → SQL Editor дээр <code>supabase/instagram_bot.sql</code>-ийг ажиллуулна уу.</p>
+        <p class="text-[13px] text-muted mt-2">${esc(e.message)}</p></div>`;
+      return;
+    }
+    const waiting = convs.filter(c => c.paused);
+    view.innerHTML = `${h1("Instagram бот")}
+      <div class="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+        <section class="card p-6">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div><p class="text-muted text-[14px]">Төлөв</p>
+              <p class="font-display text-[30px] leading-tight ${s.enabled ? "text-[#7cc89a]" : "text-muted"}">${s.enabled ? "Ажиллаж байна" : "Унтраалттай"}</p></div>
+            <button class="${s.enabled ? "btn-ghost" : "btn-gold"}" data-act="toggle">${s.enabled ? "Түр унтраах" : "Ботыг асаах"}</button>
+          </div>
+          <p class="text-muted text-[14px] mt-4">Webhook хаяг (Meta app дээр тохируулна):</p>
+          <div class="flex gap-2 mt-1 items-center"><code class="card px-3 py-2 text-[13px] flex-1 break-all">${esc(Store.functionUrl)}</code>
+            <button class="btn-ghost btn-sm" data-copy="${esc(Store.functionUrl)}">Хуулах</button></div>
+          <dl class="grid grid-cols-2 gap-3 mt-5 text-[14px]">
+            <div class="card p-3"><dt class="text-muted">Нийт яриа</dt><dd class="font-display text-[26px]">${convs.length}</dd></div>
+            <div class="card p-3"><dt class="text-muted">Танд шилжсэн</dt><dd class="font-display text-[26px] ${waiting.length ? "text-gold" : ""}">${waiting.length}</dd></div>
+          </dl>
+        </section>
+        <form id="botForm" class="card p-6 grid gap-4" novalidate>
+          <h2 class="font-display text-[24px]">Тохиргоо</h2>
+          <div class="field"><label for="b-kw">Түлхүүр үгс (таслалаар) — эдгээрийн аль нэгийг коммент бичвэл DM илгээнэ</label>
+            <input id="b-kw" class="input" value="${esc((s.keywords || []).join(", "))}"></div>
+          <div class="field"><label for="b-dm">Комментод илгээх DM (AI ажиллахгүй үед ашиглах бэлэн текст)</label>
+            <textarea id="b-dm" class="input">${esc(s.comment_dm_text)}</textarea></div>
+          <div class="field"><label for="b-pub">Коммент доор нийтэд үлдээх хариу (хоосон бол үлдээхгүй)</label>
+            <input id="b-pub" class="input" value="${esc(s.public_reply_text)}"></div>
+          <div class="field"><label for="b-info">AI-д өгөх нэмэлт мэдээлэл (данс, цаг, хаяг, түгээмэл асуулт)</label>
+            <textarea id="b-info" class="input" rows="6" placeholder="Данс: Хаан банк 5000…, Lumina Store&#10;Ажлын цаг: өдөр бүр 10:00–20:00&#10;Очиж авах хаяг: …&#10;Буцаалт: 3 хоногийн дотор, шошготой бол">${esc(s.extra_info)}</textarea></div>
+          <div class="field"><label for="b-site">Сайтын хаяг</label><input id="b-site" class="input" value="${esc(s.site_url)}"></div>
+          <div class="flex justify-end"><button class="btn-gold">Хадгалах</button></div>
+        </form>
+      </div>
+      <h2 class="font-display text-[28px] mt-8 mb-3">Яриа</h2>
+      ${convs.length ? `<div class="card px-3 sm:px-4"><table class="tbl stack">
+        <thead><tr><th>Хэрэглэгч</th><th>Сүүлд</th><th>Төлөв</th><th></th></tr></thead>
+        <tbody>${convs.map(c => `<tr>
+          <td>${c.username ? "@" + esc(c.username) : `<span class="text-muted">ID ${esc(c.ig_user_id)}</span>`}</td>
+          <td class="whitespace-nowrap">${U.fmtDate(c.last_message_at)}</td>
+          <td>${c.paused ? `<span class="badge tone-gold">Танд шилжсэн</span><span class="block text-muted text-[13px] mt-1">${esc(c.handoff_reason || "")}</span>` : `<span class="badge tone-green">Бот хариулж байна</span>`}</td>
+          <td class="whitespace-nowrap"><button class="btn-ghost btn-sm" data-conv="${esc(c.ig_user_id)}">Харах</button>
+            <button class="btn-ghost btn-sm" data-pause="${esc(c.ig_user_id)}" data-v="${c.paused ? "0" : "1"}">${c.paused ? "Ботыг асаах" : "Зогсоох"}</button></td>
+        </tr>`).join("")}</tbody></table></div>`
+        : `<p class="card p-8 text-center text-muted">Одоогоор яриа алга. Бот асаалттай үед Instagram-д DM эсвэл түлхүүр үгтэй коммент ирэхэд энд харагдана.</p>`}`;
+
+    view.onclick = async e => {
+      const cp = e.target.closest("[data-copy]"); if (cp) return U.copyText(cp.dataset.copy);
+      if (e.target.closest('[data-act="toggle"]')) {
+        await Store.saveBotSettings({ enabled: !s.enabled });
+        U.toast(s.enabled ? "Бот унтарлаа" : "Бот асалаа"); return renderBot();
+      }
+      const p = e.target.closest("[data-pause]");
+      if (p) { await Store.setConversationPaused(p.dataset.pause, p.dataset.v === "1"); return renderBot(); }
+      const c = e.target.closest("[data-conv]"); if (c) convModal(convs.find(x => x.ig_user_id === c.dataset.conv));
+    };
+    document.getElementById("botForm").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const $ = id => document.getElementById(id).value.trim();
+      try {
+        await Store.saveBotSettings({
+          keywords: $("b-kw").split(",").map(k => k.trim().toLowerCase()).filter(Boolean),
+          comment_dm_text: $("b-dm"), public_reply_text: $("b-pub"), extra_info: $("b-info"),
+          site_url: $("b-site") || s.site_url
+        });
+        U.toast("Хадгаллаа");
+      } catch (err) { U.toast(err.message, "err"); }
+    });
+  }
+
+  async function convModal(c) {
+    const msgs = await Store.getMessages(c.ig_user_id);
+    const who = { user: "Хэрэглэгч", assistant: "Бот", owner: "Та" };
+    openModal(`
+      <div class="flex justify-between items-start gap-3 mb-4">
+        <div><h2 class="font-display text-[28px] leading-none">${c.username ? "@" + esc(c.username) : "ID " + esc(c.ig_user_id)}</h2>
+          <p class="text-muted text-[13px] mt-1">Instagram апп дотроос энэ хүнд шууд хариулж болно — тэгвэл бот автоматаар зогсоно.</p></div>
+        ${c.paused ? `<span class="badge tone-gold">Танд шилжсэн</span>` : `<span class="badge tone-green">Бот</span>`}
+      </div>
+      <div class="flex flex-col gap-2 max-h-[55vh] overflow-y-auto pr-1">
+        ${msgs.map(m => `<div class="max-w-[85%] ${m.role === "user" ? "self-start bg-[#1b1b1e]" : m.role === "owner" ? "self-end bg-[#26262a]" : "self-end bg-[#2a2312]"} rounded-2xl px-3 py-2">
+          <p class="text-[12px] text-muted">${who[m.role]} · ${U.fmtDate(m.created_at)}${m.source === "comment" ? " · коммент" : ""}</p>
+          <p class="text-[15px] whitespace-pre-line">${esc(m.text)}</p></div>`).join("") || `<p class="text-muted">Мессеж алга</p>`}
+      </div>
+      <div class="flex justify-end mt-5"><button class="btn-gold" data-close>Хаах</button></div>`, "max-w-xl");
   }
 
   /* ---------------- НӨӨЦ, ТОХИРГОО ---------------- */

@@ -4,7 +4,7 @@
                  #checkout, #done, #track, #howto, #contact
    ========================================================== */
 (function () {
-  const { CFG, CATEGORIES, ORDER_STATUS, STATUS_FLOW, esc, money, catName, productImage, placeholderImage } = U;
+  const { CFG, CATEGORIES, ORDER_STATUS, STATUS_FLOW, esc, money, catName, productImage, placeholderImage, rackImage } = U;
   const app = document.getElementById("app");
 
   const state = {
@@ -46,85 +46,62 @@
 
   const wrap = inner => `<section class="max-w-site mx-auto px-4 sm:px-6 py-10 sm:py-14 fade-in">${inner}</section>`;
 
-  /* Нүүр хуудасны том очир — дэлгүүрийн лого санаагаар */
-  const heroGem = `<svg viewBox="0 0 520 460" class="w-full h-full" role="img" aria-label="Алтлаг очир">
-    <defs>
-      <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbeac0"/><stop offset=".5" stop-color="#d4af6a"/><stop offset="1" stop-color="#6e5226"/></linearGradient>
-      <linearGradient id="hf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dfae" stop-opacity=".35"/><stop offset="1" stop-color="#d4af6a" stop-opacity=".05"/></linearGradient>
-      <radialGradient id="halo" cx=".5" cy=".45" r=".5"><stop offset="0" stop-color="#d4af6a" stop-opacity=".35"/><stop offset="1" stop-color="#d4af6a" stop-opacity="0"/></radialGradient>
-      <linearGradient id="stand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2622"/><stop offset="1" stop-color="#121212"/></linearGradient>
-    </defs>
-    <circle class="gem-glow" cx="260" cy="190" r="200" fill="url(#halo)"/>
-    <g stroke="#d4af6a" stroke-opacity=".25" stroke-width="1">
-      <path d="M260 20 V0 M120 60 L95 35 M400 60 L425 35 M60 190 H25 M460 190 H495"/>
-    </g>
-    <ellipse cx="260" cy="410" rx="170" ry="26" fill="#000" opacity=".55"/>
-    <path d="M110 392 Q260 352 410 392 L410 412 Q260 440 110 412 Z" fill="url(#stand)" stroke="#3a342c"/>
-    <g stroke="url(#hg)" stroke-linejoin="round" fill="none">
-      <path d="M130 160 L185 90 H335 L390 160 L260 360 Z" fill="url(#hf)" stroke-width="4"/>
-      <path d="M130 160 H390" stroke-width="3"/>
-      <path d="M185 90 L222 160 L260 90 L298 160 L335 90" stroke-width="2.5"/>
-      <path d="M222 160 L260 360 L298 160" stroke-width="2.5"/>
-      <path d="M130 160 L260 360 M390 160 L260 360" stroke-width="1.5" stroke-opacity=".6"/>
-    </g>
-    <path d="M200 104 L214 104 L196 150 Z" fill="#fff" opacity=".35"/>
-    <g fill="#fff3d0"><path d="M405 92 l4 12 12 4 -12 4 -4 12 -4 -12 -12 -4 12 -4z" class="gem-glow"/><path d="M118 250 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" opacity=".7"/></g>
-  </svg>`;
+  /* ---------------- НҮҮР = ӨЛГҮҮР (Rack) ----------------
+     Бүх бараа алтлаг өлгүүрт өлгөөтэй. Дээр нь очиход томорно,
+     дарахад "тайз" дээр томоор гарч, хэмжээг шошгоор сонгоно. */
+  const HOOK = `<svg class="hook" viewBox="0 0 30 34" aria-hidden="true"><defs><linearGradient id="hk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe9b8"/><stop offset="1" stop-color="#8a6a32"/></linearGradient></defs><path d="M15 34 V20 C15 13 22 12 22 6.5 C22 2 18 0 15 0 C11.5 0 9 2.5 9 5.5" fill="none" stroke="url(#hk)" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  const HANGER = `<svg class="hook" viewBox="0 0 30 34" aria-hidden="true"><path d="M15 16 V9 C15 5 19 5 19 2.5 C19 .8 17.4 0 15.6 0 C13.6 0 12.5 1.2 12.5 2.6" fill="none" stroke="#d4af6a" stroke-width="2.2" stroke-linecap="round"/><path d="M15 16 L2 30 H28 Z" fill="none" stroke="#b8924f" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
+  const hookFor = p => (p.category === "apparel" ? HANGER : HOOK);
+  const isPhoto = (p, i = 0) => !!(p.images && p.images[i]);
+  // Ар талыг нь арилгасан зураг (PNG/WebP) — өөрөө өлгүүртэй тул бидний дэгээг зурахгүй
+  const isCutout = (p, i = 0) => isPhoto(p, i) && /(\.(png|webp)(\?|$))|^data:image\/(png|webp)/i.test(p.images[i]);
+  const pieceCls = (p, i = 0) => isCutout(p, i) ? " cutout" : isPhoto(p, i) ? " photo" : "";
+  const priceLine = p => `${money(p.price)} · ${p.availability === "preorder" ? "Захиалгаар" : p.stock > 0 ? "Бэлэн" : "Дууссан"}`;
 
-  /* ---------------- НҮҮР ---------------- */
+  function rackItems() {
+    return state.products.filter(p => state.cat === "all" || p.category === state.cat);
+  }
+
   async function renderHome() {
-    const featured = state.products.filter(p => p.featured).slice(0, 8);
-    const list = featured.length ? featured : state.products.slice(0, 8);
+    const list = rackItems();
     app.innerHTML = `
-    <section class="velvet border-b border-line">
-      <div class="max-w-site mx-auto px-4 sm:px-6 py-10 sm:py-16 grid gap-8 md:grid-cols-[1fr_1.05fr] items-center">
-        <div class="order-2 md:order-1 fade-in">
-          <p class="text-gold text-[15px]">${esc(CFG.store.fullName)}</p>
-          <h1 class="font-display text-[44px] sm:text-[60px] leading-[1.02] mt-2 font-semibold" style="text-wrap:balance">
-            Оригинал гоёл, <span class="gold-text">Улаанбаатарт бэлэн</span>
-          </h1>
-          <p class="text-muted text-[17px] mt-5 max-w-[46ch]">${esc(CFG.store.intro)}</p>
-          <div class="flex flex-wrap gap-3 mt-7">
-            <a href="#shop" class="btn-gold">Дэлгүүр үзэх</a>
-            <a href="${esc(CFG.store.instagramUrl)}" target="_blank" rel="noopener" class="btn-ghost">Instagram</a>
-          </div>
-          <ul class="mt-9 grid grid-cols-3 gap-3 max-w-md text-[13px] sm:text-[14px]">
-            <li class="border-l border-gold/40 pl-3"><b class="block text-ink">100% оригинал</b><span class="text-muted">Өндөр чанар</span></li>
-            <li class="border-l border-gold/40 pl-3"><b class="block text-ink">Бэлэн, захиалгат</b><span class="text-muted">Хоёр сонголт</span></li>
-            <li class="border-l border-gold/40 pl-3"><b class="block text-ink">Тогтвортой үнэ</b><span class="text-muted">${esc(CFG.store.tagline)}</span></li>
+    <section class="rack-home pt-6 sm:pt-10">
+      <div class="max-w-site mx-auto px-4 sm:px-6 text-center">
+        <p class="text-gold text-[13px] tracking-[.18em] uppercase">${esc(CFG.store.fullName)}</p>
+        <h1 class="font-display text-[34px] sm:text-[46px] leading-[1.05] mt-2" style="text-wrap:balance">Өлгүүрээс сонгоорой</h1>
+        <div class="mt-5 flex gap-2 justify-start sm:justify-center overflow-x-auto no-scrollbar pb-1 -mx-4 px-4">
+          <button class="chip" data-rcat="all" aria-pressed="${state.cat === "all"}">Бүгд</button>
+          ${CATEGORIES.filter(c => state.products.some(p => p.category === c.id))
+            .map(c => `<button class="chip" data-rcat="${c.id}" aria-pressed="${state.cat === c.id}">${c.name}</button>`).join("")}
+        </div>
+      </div>
+      <div class="rack-wrap mt-10">
+        <div class="rack-scroll" id="rackScroll">
+          <ul class="rack" id="rack" style="--n:${Math.max(list.length, 6)}">
+            <span class="rail" aria-hidden="true"></span>
+            ${list.map((p, i) => `<li><button class="hang" style="--i:${i}" data-look="${esc(p.id)}" aria-label="${esc(p.name)}, ${esc(money(p.price))}">
+              ${isCutout(p) ? "" : hookFor(p)}<span class="piece${pieceCls(p)}"><img src="${esc(rackImage(p))}" alt="" loading="lazy"></span>
+            </button></li>`).join("")}
           </ul>
         </div>
-        <div class="order-1 md:order-2 aspect-[52/46] max-h-[460px] w-full">${heroGem}</div>
+        ${list.length ? "" : `<p class="text-center text-muted py-16">Энэ ангилалд бараа алга.</p>`}
       </div>
-    </section>
-
-    <section class="max-w-site mx-auto px-4 sm:px-6 pt-12">
-      <div class="flex items-end justify-between gap-4 mb-5">
-        <h2 class="font-display text-[34px] sm:text-[40px] leading-none">Ангилал</h2>
+      <div class="rack-label max-w-site mx-auto px-4" aria-live="polite">
+        <p id="rackName" class="font-display text-[24px] sm:text-[28px] leading-tight">&nbsp;</p>
+        <p id="rackMeta" class="text-gold text-[15px] mt-1"><span class="hidden sm:inline">Бараан дээр хулганаа аваачиж, дарж үзнэ үү</span><span class="sm:hidden">Хажуу тийш гүйлгэж, бараан дээр дарна уу</span></p>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-        ${CATEGORIES.map(c => `
-          <a href="#shop-${c.id}" class="group card overflow-hidden flex flex-col">
-            <img src="${placeholderImage(c.id)}" alt="" class="aspect-[4/3] object-cover w-full opacity-90 group-hover:opacity-100 transition-opacity">
-            <span class="px-4 py-3 flex items-center justify-between text-[15px]">${c.name}
-              <span class="text-muted text-[13px]">${state.products.filter(p => p.category === c.id).length}</span></span>
-          </a>`).join("")}
-      </div>
-    </section>
-
-    <section class="max-w-site mx-auto px-4 sm:px-6 pt-14">
-      <div class="flex items-end justify-between gap-4 mb-5">
-        <h2 class="font-display text-[34px] sm:text-[40px] leading-none">Онцлох бараа</h2>
-        <a href="#shop" class="text-gold text-[15px] hover:underline whitespace-nowrap">Бүгдийг үзэх →</a>
-      </div>
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8">${list.map(productCard).join("")}</div>
+      <div class="text-center mt-4 mb-10"><a href="#shop" class="btn-ghost">Бүх барааг жагсаалтаар харах</a></div>
+      <div class="marquee" aria-hidden="true"><div class="track">${
+        Array(2).fill(["ХЭЗЭЭ Ч ХЯМДРАЛ ЗАРЛАХГҮЙ", "100% ОРИГИНАЛ", "ШИНЭ БАРАА", "БЭЛЭН БОЛОН ЗАХИАЛГААР", "УЛААНБААТАР", "LUMINA"]
+          .map(t => `<span>&nbsp;&nbsp;${t}&nbsp;&nbsp;·</span>`).join("")).join("")
+      }</div></div>
     </section>
 
     <section id="howto" class="max-w-site mx-auto px-4 sm:px-6 pt-16">
       <h2 class="font-display text-[34px] sm:text-[40px] leading-none mb-6">Хэрхэн захиалах вэ</h2>
       <ol class="grid gap-4 md:grid-cols-3">
         ${[
-          ["Бараагаа сонго", "Хэмжээ, тоо ширхэгээ сонгоод сагсандаа нэмнэ. Захиалгат бараа ирэх хугацаа нь бараан дээр бичигдсэн."],
+          ["Бараагаа сонго", "Өлгүүрээс бараа дээр дарж хэмжээгээ шошгоноос сонгоод сагсандаа нэмнэ."],
           ["Захиалгаа баталгаажуул", "Нэр, утас, хүргэлтийн хаягаа оруулахад танд захиалгын код олгоно."],
           ["Дансаар төл", `Гүйлгээний утга дээр кодоо бичээд шилжүүлнэ. Төлбөр баталгаажмагц бид ${esc(CFG.store.phone)} дугаараас холбогдоно.`]
         ].map(([t, d], i) => `
@@ -135,6 +112,127 @@
           </li>`).join("")}
       </ol>
     </section>`;
+
+    // Хулгана/фокус дээр нэр, үнэ харуулах
+    const nameEl = document.getElementById("rackName"), metaEl = document.getElementById("rackMeta");
+    const defMeta = metaEl.innerHTML;
+    const show = id => {
+      const p = state.products.find(x => x.id === id);
+      if (!p) { nameEl.innerHTML = "&nbsp;"; metaEl.innerHTML = defMeta; return; }
+      nameEl.textContent = p.name; metaEl.textContent = priceLine(p);
+    };
+    const rack = document.getElementById("rack");
+    rack.addEventListener("pointerover", e => { const b = e.target.closest("[data-look]"); if (b) show(b.dataset.look); });
+    rack.addEventListener("pointerleave", () => show(null));
+    rack.addEventListener("focusin", e => { const b = e.target.closest("[data-look]"); if (b) show(b.dataset.look); });
+
+    app.onclick = e => {
+      const c = e.target.closest("[data-rcat]");
+      if (c) { state.cat = c.dataset.rcat; renderHome(); return; }
+      const b = e.target.closest("[data-look]");
+      if (b) openStage(b.dataset.look);
+    };
+  }
+
+  /* ---------------- ТАЙЗ: нэг барааг томоор ---------------- */
+  function openStage(id) {
+    const list = rackItems().length ? rackItems() : state.products;
+    let idx = Math.max(0, list.findIndex(p => p.id === id));
+    let side = 0, size = "";
+    const el = document.createElement("div");
+    el.className = "stage";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    document.body.appendChild(el);
+    document.body.style.overflow = "hidden";
+
+    function draw() {
+      const p = list[idx];
+      const prev = list[(idx - 1 + list.length) % list.length], next = list[(idx + 1) % list.length];
+      const sizes = p.sizes || [];
+      if (!sizes.includes(size)) size = sizes.length === 1 ? sizes[0] : "";
+      const soldOut = p.availability === "ready" && p.stock <= 0;
+      const twoSides = (p.images && p.images.length > 1) || (!isPhoto(p) && p.category === "apparel");
+      el.setAttribute("aria-label", p.name);
+      el.innerHTML = `
+        <div class="stage-top">
+          <span class="text-muted text-[13px] tracking-[.14em] uppercase">${esc(catName(p.category))} · ${idx + 1}/${list.length}</span>
+          <button class="btn-ghost btn-sm" data-s="close">Хаах ✕</button>
+        </div>
+        <div class="stage-main">
+          <span class="stage-rail" aria-hidden="true"></span>
+          <div class="ghost">${list.length > 1 ? `<div class="hook-sp" style="height:44px"></div><img src="${esc(rackImage(prev))}" alt="">` : ""}</div>
+          <div class="hero-hang">
+            ${isCutout(p, side) ? "" : hookFor(p).replace('class="hook"', 'class="hook" style="width:44px;height:50px"')}
+            <div class="piece${pieceCls(p, side)}"><img id="stageImg" src="${esc(rackImage(p, side))}" alt="${esc(p.name)}"></div>
+            ${sizes.length ? `<div class="tags" role="group" aria-label="Хэмжээ">${sizes.map((s, i) => `
+              <button class="tag" style="--o:${i % 3}" data-size="${esc(s)}" aria-pressed="${s === size}" aria-label="Хэмжээ ${esc(s)}">
+                <span class="str"></span><span class="card">${esc(s)}</span></button>`).join("")}</div>` : ""}
+          </div>
+          <div class="ghost">${list.length > 1 ? `<div style="height:44px"></div><img src="${esc(rackImage(next))}" alt="">` : ""}</div>
+          ${list.length > 1 ? `<button class="stage-nav prev" data-s="prev" aria-label="Өмнөх">←</button><button class="stage-nav next" data-s="next" aria-label="Дараах">→</button>` : ""}
+        </div>
+        <div class="text-center px-5 pb-8 pt-4">
+          <h2 class="font-display text-[28px] sm:text-[36px] leading-tight" style="text-wrap:balance">${esc(p.name)}</h2>
+          <p class="text-gold mt-1 text-[16px]"><span class="price font-semibold">${money(p.price)}</span> · ${availBadge(p)}</p>
+          ${twoSides ? `<div class="seg mt-4" role="group" aria-label="Тал"><button data-side="0" aria-pressed="${side === 0}">УРД</button><button data-side="1" aria-pressed="${side === 1}">АР</button></div>` : ""}
+          <p id="stageErr" class="err-msg mt-2"></p>
+          <div class="flex flex-wrap gap-3 justify-center mt-2">
+            <button class="btn-gold" data-s="add" ${soldOut ? "disabled" : ""}>${soldOut ? "Дууссан" : sizes.length && !size ? "Хэмжээ сонгоод нэмэх" : "Сагсанд нэмэх"}</button>
+            <a class="btn-ghost" href="#product-${esc(p.id)}" data-s="more">Дэлгэрэнгүй →</a>
+          </div>
+        </div>`;
+      el.querySelector('[data-s="close"]').focus({ preventScroll: true });
+    }
+
+    function close() {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+      el.remove();
+    }
+    function go(d) { idx = (idx + d + list.length) % list.length; side = 0; size = ""; draw(); }
+    function onKey(e) {
+      if (e.key === "Escape") close();
+      if (e.key === "ArrowLeft") go(-1);
+      if (e.key === "ArrowRight") go(1);
+    }
+    document.addEventListener("keydown", onKey);
+
+    // Утсан дээр хуруугаар шударч шилжих
+    let sx = null;
+    el.addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, { passive: true });
+    el.addEventListener("touchend", e => {
+      if (sx == null) return;
+      const dx = e.changedTouches[0].clientX - sx; sx = null;
+      if (Math.abs(dx) > 60 && !e.target.closest(".tags")) go(dx < 0 ? 1 : -1);
+    });
+
+    el.addEventListener("click", e => {
+      const t = e.target.closest("[data-size]");
+      if (t) { size = t.dataset.size; draw(); el.querySelector(`[data-size="${CSS.escape(size)}"]`)?.classList.add("swing"); return; }
+      const sd = e.target.closest("[data-side]");
+      if (sd) { side = +sd.dataset.side; draw(); return; }
+      const a = e.target.closest("[data-s]");
+      if (!a) { if (e.target === el) close(); return; }
+      const s = a.dataset.s;
+      if (s === "close") close();
+      if (s === "prev") go(-1);
+      if (s === "next") go(1);
+      if (s === "more") close();
+      if (s === "add") {
+        const p = list[idx];
+        if ((p.sizes || []).length && !size) {
+          document.getElementById("stageErr").textContent = "Шошгоноос хэмжээгээ сонгоно уу";
+          el.querySelectorAll(".tag").forEach(tg => { tg.classList.remove("swing"); void tg.offsetWidth; tg.classList.add("swing"); });
+          return;
+        }
+        const inCart = Store.cart.get().filter(l => l.productId === p.id).reduce((n, l) => n + l.qty, 0);
+        if (p.availability === "ready" && inCart + 1 > p.stock) { U.toast(`Үлдэгдэл ${p.stock} ширхэг`, "err"); return; }
+        Store.cart.add(p.id, size, 1);
+        U.toast("Сагсанд нэмэгдлээ", "ok", { href: "#cart", label: "Сагс үзэх" });
+      }
+    });
+    draw();
   }
 
   /* ---------------- ДЭЛГҮҮР (каталог) ---------------- */

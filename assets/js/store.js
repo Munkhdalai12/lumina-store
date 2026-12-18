@@ -8,7 +8,7 @@
 (function () {
   const CFG = window.LUMINA_CONFIG;
   const KEYS = {
-    products: "lumina.products.v1",
+    products: "lumina.products.v3",
     orders: "lumina.orders.v1",
     cart: "lumina.cart.v1"
   };
@@ -155,6 +155,13 @@
       write(KEYS.orders, []);
     },
 
+    /* Instagram бот зөвхөн Supabase горимд */
+    async getBotSettings() { throw new Error("Instagram бот зөвхөн Supabase горимд ажиллана"); },
+    async saveBotSettings() { throw new Error("Instagram бот зөвхөн Supabase горимд ажиллана"); },
+    async listConversations() { return []; },
+    async getMessages() { return []; },
+    async setConversationPaused() {},
+
     /* Админ нэвтрэлт (зөвхөн хөтөч дээр — demo) */
     async login(_email, password) {
       const ok = (await U.sha256(password)) === CFG.admin.passwordSha256;
@@ -246,6 +253,24 @@
         for (const p of data.products || []) await this.saveProduct(p);
       },
       async resetDemo() { throw new Error("Supabase горимд demo сэргээх боломжгүй"); },
+
+      /* ---------- Instagram бот ---------- */
+      functionUrl: CFG.supabase.url + "/functions/v1/instagram-webhook",
+      async getBotSettings() {
+        return must(await sb.from("bot_settings").select("*").eq("id", 1).maybeSingle());
+      },
+      async saveBotSettings(patch) {
+        must(await sb.from("bot_settings").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", 1));
+      },
+      async listConversations() {
+        return must(await sb.from("ig_conversations").select("*").order("last_message_at", { ascending: false }).limit(200));
+      },
+      async getMessages(igUserId) {
+        return must(await sb.from("ig_messages").select("role,text,source,created_at").eq("ig_user_id", igUserId).order("created_at", { ascending: true }).limit(300));
+      },
+      async setConversationPaused(igUserId, paused) {
+        must(await sb.from("ig_conversations").update({ paused, handoff_reason: paused ? "Админ зогсоосон" : null }).eq("ig_user_id", igUserId));
+      },
       async login(email, password) {
         const { error } = await sb.auth.signInWithPassword({ email, password });
         return !error;
