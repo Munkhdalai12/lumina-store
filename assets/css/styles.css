@@ -231,6 +231,11 @@
   .hang:focus-visible { outline: none; }
   .hang:focus-visible .piece { outline: 2px solid var(--gold); outline-offset: 6px; border-radius: 8px; }
   @keyframes sway { 0%,100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.1deg); } }
+  /* Ангиллын товчнууд: утсан дээр мөр шилжиж бүгд харагдана */
+  .chips-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip .chip-n { margin-left: 6px; font-size: 12px; opacity: .6; font-variant-numeric: tabular-nums; }
+  .chip.is-empty { opacity: .6; }
+  .chip.is-empty[aria-pressed="true"] { opacity: 1; }
   .rack-label { min-height: 3.4em; text-align: center; }
   /* Өлгүүрийг гүйлгэх сум, ирмэгийн бүдэгрэл, явцын зураас */
   .rack-wrap::before, .rack-wrap::after { content: ""; position: absolute; top: 0; bottom: 0; width: clamp(28px, 6vw, 90px); z-index: 6;

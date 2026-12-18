@@ -59,6 +59,8 @@
   const priceLine = p => `${money(p.price)} · ${p.availability === "preorder" ? "Захиалгаар" : p.stock > 0 ? "Бэлэн" : "Дууссан"}`;
 
   let rackAC = null;
+  const catCount = id => state.products.filter(p => id === "all" || p.category === id).length;
+  const chipLabel = (name, n) => `${name}<span class="chip-n">${n}</span>`;
   function rackItems() {
     return state.products.filter(p => state.cat === "all" || p.category === state.cat);
   }
@@ -70,10 +72,9 @@
       <div class="max-w-site mx-auto px-4 sm:px-6 text-center">
         <p class="text-gold text-[13px] tracking-[.18em] uppercase">${esc(CFG.store.fullName)}</p>
         <h1 class="font-display text-[34px] sm:text-[46px] leading-[1.05] mt-2" style="text-wrap:balance">Өлгүүрээс сонгоорой</h1>
-        <div class="mt-5 flex gap-2 justify-start sm:justify-center overflow-x-auto no-scrollbar pb-1 -mx-4 px-4">
-          <button class="chip" data-rcat="all" aria-pressed="${state.cat === "all"}">Бүгд</button>
-          ${CATEGORIES.filter(c => state.products.some(p => p.category === c.id))
-            .map(c => `<button class="chip" data-rcat="${c.id}" aria-pressed="${state.cat === c.id}">${c.name}</button>`).join("")}
+        <div class="chips-wrap mt-5 justify-center">
+          <button class="chip" data-rcat="all" aria-pressed="${state.cat === "all"}">${chipLabel("Бүгд", catCount("all"))}</button>
+          ${CATEGORIES.map(c => `<button class="chip${catCount(c.id) ? "" : " is-empty"}" data-rcat="${c.id}" aria-pressed="${state.cat === c.id}">${chipLabel(c.name, catCount(c.id))}</button>`).join("")}
         </div>
       </div>
       <div class="rack-wrap mt-10">
@@ -88,7 +89,8 @@
         <button class="rack-arrow prev" data-rscroll="-1" aria-label="Өмнөх бараанууд"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
         <button class="rack-arrow next" data-rscroll="1" aria-label="Дараагийн бараанууд"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
         <div class="rack-progress" id="rackProgress" hidden><span></span></div>
-        ${list.length ? "" : `<p class="text-center text-muted py-16">Энэ ангилалд бараа алга.</p>`}
+        ${list.length ? "" : `<div class="text-center py-14 px-4"><p class="font-display text-[26px]">${esc(catName(state.cat))} удахгүй нэмэгдэнэ</p>
+          <p class="text-muted mt-2">Одоогоор энэ ангилалд бэлэн бараа алга. Захиалгаар авах бол <a class="text-gold underline" href="tel:${esc(CFG.store.phone.replace(/\s/g, ""))}">${esc(CFG.store.phone)}</a> дугаарт залгаарай.</p></div>`}
       </div>
       <div class="rack-label max-w-site mx-auto px-4" aria-live="polite">
         <p id="rackName" class="font-display text-[24px] sm:text-[28px] leading-tight">&nbsp;</p>
@@ -307,8 +309,11 @@
     count.textContent = `${list.length} бараа`;
     grid.innerHTML = list.length
       ? list.map(productCard).join("")
-      : `<div class="col-span-full">${emptyState("Бараа олдсонгүй", "Хайлтын үг эсвэл шүүлтүүрээ өөрчилж үзнэ үү.",
-          `<button class="btn-ghost mt-6" data-action="clear-filters">Шүүлтүүр арилгах</button>`)}</div>`;
+      : `<div class="col-span-full">${state.cat !== "all" && !catCount(state.cat) && !state.q
+          ? emptyState(`${esc(catName(state.cat))} удахгүй`, `Одоогоор энэ ангилалд бэлэн бараа алга. Захиалгаар авах бол ${esc(CFG.store.phone)} дугаарт залгаарай.`,
+              `<button class="btn-ghost mt-6" data-action="clear-filters">Бүх бараа харах</button>`)
+          : emptyState("Бараа олдсонгүй", "Хайлтын үг эсвэл шүүлтүүрээ өөрчилж үзнэ үү.",
+              `<button class="btn-ghost mt-6" data-action="clear-filters">Шүүлтүүр арилгах</button>`)}</div>`;
     document.querySelectorAll("[data-cat]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cat === state.cat)));
   }
 
@@ -327,9 +332,9 @@
           <option value="new">Шинэ нь эхэнд</option><option value="asc">Үнэ: бага → их</option><option value="desc">Үнэ: их → бага</option>
         </select>
       </div>
-      <div class="mt-4 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        <button class="chip" data-cat="all">Бүгд</button>
-        ${CATEGORIES.map(c => `<button class="chip" data-cat="${c.id}">${c.name}</button>`).join("")}
+      <div class="chips-wrap mt-4">
+        <button class="chip" data-cat="all">${chipLabel("Бүгд", catCount("all"))}</button>
+        ${CATEGORIES.map(c => `<button class="chip${catCount(c.id) ? "" : " is-empty"}" data-cat="${c.id}">${chipLabel(c.name, catCount(c.id))}</button>`).join("")}
       </div>
       <div id="grid" class="mt-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8"></div>`);
     document.getElementById("avail").value = state.avail;
