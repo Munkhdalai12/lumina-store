@@ -543,5 +543,39 @@ select id from auth.users where email = 'шинэ@имэйл';</pre>
     }
   }).observe(document.body, { childList: true, subtree: true });
 
+  /* Нууц үгийн талбар бүрт 👁 товч: дарахад бичсэн нууц үг харагдана / нуугдана */
+  const EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17.6 17.6 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  function addEye(inp) {
+    if (inp.dataset.eye) return;
+    inp.dataset.eye = "1";
+    const wrap = document.createElement("div");
+    wrap.className = "pw-wrap";
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pw-eye";
+    btn.setAttribute("aria-label", "Нууц үгийг харуулах");
+    btn.innerHTML = EYE;
+    btn.addEventListener("click", () => {
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      btn.innerHTML = show ? EYE_OFF : EYE;
+      btn.setAttribute("aria-label", show ? "Нууц үгийг нуух" : "Нууц үгийг харуулах");
+      btn.setAttribute("aria-pressed", String(show));
+      inp.focus();
+    });
+    wrap.appendChild(btn);
+  }
+  document.querySelectorAll('input[type="password"]').forEach(addEye);
+  new MutationObserver(() => document.querySelectorAll('input[type="password"]:not([data-eye])').forEach(addEye))
+    .observe(document.body, { childList: true, subtree: true });
+  // Нэвтэрмэгц нууц үгийг дахин нууна
+  document.getElementById("loginForm").addEventListener("submit", () => {
+    const p = document.getElementById("l-pass");
+    if (p.type === "text") p.closest(".pw-wrap").querySelector(".pw-eye").click();
+  }, true);
+
   boot();
 })();
