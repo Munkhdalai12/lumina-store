@@ -173,7 +173,9 @@
     },
     async logout() {
       try { sessionStorage.removeItem("lumina.admin"); } catch {}
-    }
+    },
+    // 2 шаттай баталгаажуулалт зөвхөн Supabase горимд
+    async mfaStatus() { return { required: false }; }
   };
 
   /* ======================= SUPABASE ======================= */
@@ -276,7 +278,29 @@
         return !error;
       },
       async isLoggedIn() { return !!(await sb.auth.getSession()).data.session; },
-      async logout() { await sb.auth.signOut(); }
+      async logout() { await sb.auth.signOut(); },
+
+      /* ---------- 2 шаттай баталгаажуулалт (TOTP) ---------- */
+      async mfaStatus() {
+        const aal = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aal.error) throw aal.error;
+        const f = await sb.auth.mfa.listFactors();
+        if (f.error) throw f.error;
+        const verified = (f.data.totp || []).find(x => x.status === "verified");
+        return { required: true, level: aal.data.currentLevel, factorId: verified?.id || null,
+                 unverified: (f.data.all || []).filter(x => x.factor_type === "totp" && x.status !== "verified").map(x => x.id) };
+      },
+      async mfaEnroll() {
+        const s = await this.mfaStatus();
+        for (const id of s.unverified) await sb.auth.mfa.unenroll({ factorId: id });
+        const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Lumina admin " + Date.now().toString(36), issuer: "Lumina" });
+        if (error) throw error;
+        return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret, uri: data.totp.uri };
+      },
+      async mfaVerify(factorId, code) {
+        const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code });
+        if (error) throw error;
+      }
     };
   }
 
@@ -310,6 +334,7 @@
       ["listProducts", "getProduct", "saveProduct", "deleteProduct", "placeOrder", "listOrders",
        "updateOrderStatus", "trackOrder", "exportAll", "importAll", "resetDemo", "login"].forEach(k => { adapter[k] = fail; });
       adapter.isLoggedIn = async () => false;
+      adapter.mfaStatus = async () => ({ required: false });
       adapter.logout = async () => {};
     }
   }

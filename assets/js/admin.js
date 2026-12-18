@@ -10,7 +10,7 @@
   /* ---------------- Нэвтрэлт ---------------- */
   const isSb = Store.mode === "supabase";
   async function boot() {
-    if (await Store.isLoggedIn()) return showAdmin();
+    if (await Store.isLoggedIn()) return gate();
     document.getElementById("loginView").classList.remove("hidden");
     document.getElementById("emailField").classList.toggle("hidden", !isSb);
     document.getElementById("loginHint").textContent = isSb
@@ -23,8 +23,93 @@
     const ok = await Store.login(document.getElementById("l-email").value, document.getElementById("l-pass").value);
     if (!ok) { document.getElementById("loginErr").textContent = "Нууц үг буруу байна"; return; }
     document.getElementById("loginView").classList.add("hidden");
-    showAdmin();
+    gate();
   });
+
+  /* ---------- 2 шаттай баталгаажуулалт ---------- */
+  const mfaView = document.getElementById("mfaView"), mfaCard = document.getElementById("mfaCard");
+  const brand = `<div class="flex items-center gap-2.5"><img src="assets/img/logo.svg" alt="" width="40" height="40">
+    <span class="font-display text-[28px] gold-text font-semibold leading-none">Lumina</span></div>`;
+  const codeField = `<div class="field mt-5"><label for="mfaCode">Апп дээрх 6 оронтой код</label>
+    <input id="mfaCode" class="input text-center tracking-[.4em] text-[22px] font-mono" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="••••••"></div>
+    <p id="mfaErr" class="err-msg"></p>`;
+  const outBtn = `<button type="button" class="block mx-auto text-[14px] text-muted hover:text-gold mt-5" data-mfa="out">Гарах</button>`;
+  const mfaMsg = err => {
+    const m = String(err?.message || err || "");
+    if (/invalid|expired|totp/i.test(m)) return "Код буруу эсвэл хугацаа нь дууссан байна. Апп дээрх шинэ кодыг оруулна уу.";
+    if (/rate|too many/i.test(m)) return "Хэт олон оролдлого хийлээ. Хэдэн минут хүлээгээд дахин оролдоно уу.";
+    return "Алдаа гарлаа: " + m;
+  };
+
+  async function gate() {
+    let s;
+    try { s = await Store.mfaStatus(); }
+    catch (e) { U.toast("Нэвтрэлтийг шалгаж чадсангүй: " + e.message, "err"); await Store.logout(); return boot(); }
+    if (!s.required || s.level === "aal2") { mfaView.classList.add("hidden"); return showAdmin(); }
+    document.getElementById("loginView").classList.add("hidden");
+    mfaView.classList.remove("hidden");
+    if (s.factorId) showMfaCode(s.factorId); else showMfaEnroll();
+  }
+
+  function wireCode(factorId, btnLabel) {
+    const inp = document.getElementById("mfaCode"), err = document.getElementById("mfaErr"), btn = document.getElementById("mfaGo");
+    let busy = false;
+    const go = async () => {
+      const code = inp.value.replace(/\D/g, "");
+      if (code.length !== 6) { err.textContent = "6 оронтой кодоо оруулна уу"; return; }
+      if (busy) return; busy = true; btn.disabled = true; btn.textContent = "Шалгаж байна…"; err.textContent = "";
+      try { await Store.mfaVerify(factorId, code); U.toast("Баталгаажлаа"); mfaView.classList.add("hidden"); showAdmin(); }
+      catch (e) { err.textContent = mfaMsg(e); inp.value = ""; inp.focus(); }
+      finally { busy = false; btn.disabled = false; btn.textContent = btnLabel; }
+    };
+    inp.addEventListener("input", () => { inp.value = inp.value.replace(/\D/g, "").slice(0, 6); if (inp.value.length === 6) go(); });
+    mfaCard.onsubmit = e => { e.preventDefault(); go(); };
+    btn.addEventListener("click", go);
+    mfaCard.onclick = async e => {
+      const b = e.target.closest("[data-mfa]");
+      if (!b) return;
+      if (b.dataset.mfa === "out") { await Store.logout(); location.reload(); }
+      if (b.dataset.mfa === "copy") U.copyText(b.dataset.v, "Түлхүүрийг хууллаа");
+    };
+    inp.focus();
+  }
+
+  function showMfaCode(factorId) {
+    mfaCard.innerHTML = `${brand}
+      <h1 class="font-display text-[28px] mt-5 leading-tight">Баталгаажуулах код</h1>
+      <p class="text-muted text-[15px] mt-1">Утсан дээрх Google Authenticator аппыг нээж, <b>Lumina</b>-ийн 6 оронтой кодыг оруулна уу.</p>
+      ${codeField}
+      <button type="button" id="mfaGo" class="btn-gold w-full mt-3">Нэвтрэх</button>
+      <p class="text-muted text-[13px] mt-4">Утсаа гээсэн бол: Supabase → Authentication → Users → өөрийн хэрэглэгч → MFA factor-ыг устгаад дахин тохируулна.</p>
+      ${outBtn}`;
+    wireCode(factorId, "Нэвтрэх");
+  }
+
+  async function showMfaEnroll() {
+    mfaCard.innerHTML = `${brand}<p class="text-muted mt-6">Бэлтгэж байна…</p>`;
+    let en;
+    try { en = await Store.mfaEnroll(); }
+    catch (e) { mfaCard.innerHTML = `${brand}<p class="err-msg mt-6">${esc(mfaMsg(e))}</p>${outBtn}`;
+      mfaCard.onclick = async ev => { if (ev.target.closest('[data-mfa="out"]')) { await Store.logout(); location.reload(); } }; return; }
+    const secret = (en.secret || "").replace(/(.{4})/g, "$1 ").trim();
+    mfaCard.innerHTML = `${brand}
+      <h1 class="font-display text-[26px] mt-5 leading-tight">2 шаттай баталгаажуулалт тохируулах</h1>
+      <p class="text-muted text-[14px] mt-1">Нэг удаа тохируулна. Дараа нь нэвтрэх бүрт нууц үгийн дараа утсан дээрх кодыг оруулна.</p>
+      <ol class="mt-5 grid gap-4 text-[15px]">
+        <li><b>1.</b> Утсандаа <b>Google Authenticator</b> (эсвэл Microsoft Authenticator) аппыг App Store / Play Store-оос суулгана.</li>
+        <li><b>2.</b> Апп дээр <b>+</b> дараад доорх QR кодыг уншуулна.
+          <div class="mt-3 grid place-items-center"><img src="${esc(en.qr)}" alt="2FA QR код" width="180" height="180" class="rounded-xl bg-white p-2"></div>
+          <p class="text-muted text-[13px] mt-3">Энэ утсаараа нээсэн бол QR уншуулах боломжгүй тул: <a class="text-gold underline" href="${esc(en.uri)}">аппаар нээх</a>, эсвэл апп дээр "Түлхүүр оруулах" сонгоод доорх кодыг бичнэ.</p>
+          <div class="card p-3 mt-2 flex gap-2 items-center"><code class="flex-1 text-[13px] break-all">${esc(secret)}</code>
+            <button type="button" class="btn-ghost btn-sm" data-mfa="copy" data-v="${esc(en.secret)}">Хуулах</button></div>
+        </li>
+        <li><b>3.</b> Апп дээр гарч ирсэн 6 оронтой кодыг энд оруулна.</li>
+      </ol>
+      ${codeField}
+      <button type="button" id="mfaGo" class="btn-gold w-full mt-3">Баталгаажуулж идэвхжүүлэх</button>
+      ${outBtn}`;
+    wireCode(en.factorId, "Баталгаажуулж идэвхжүүлэх");
+  }
   document.getElementById("logoutBtn").addEventListener("click", async () => { await Store.logout(); location.reload(); });
 
   async function showAdmin() {
@@ -458,6 +543,7 @@
           <p class="text-muted text-[15px] mt-1">Supabase → Authentication → Users хэсгээс өөрийн хэрэглэгч дээр дарж нууц үгээ солино. Шинэ админ нэмэх бол тэнд хэрэглэгч үүсгээд SQL Editor дээр:</p>
           <pre class="card p-3 mt-3 text-[13px] whitespace-pre-wrap">insert into public.admins(user_id)
 select id from auth.users where email = 'шинэ@имэйл';</pre>
+          <p class="text-muted text-[14px] mt-3"><b class="text-gold">2 шаттай баталгаажуулалт идэвхтэй.</b> Шинэ админ анх нэвтрэхдээ өөрийн утсанд Authenticator тохируулна. Утсаа гээсэн бол Supabase → Authentication → Users → хэрэглэгч → MFA factor-ыг устгавал дараагийн нэвтрэлтэд дахин тохируулна.</p>
         </section>` : `<section class="card p-6">
           <h2 class="font-display text-[24px]">Нууц үг солих</h2>
           <p class="text-muted text-[15px] mt-1">Шинэ нууц үгээ бичихэд гарах кодыг <code>assets/js/config.js</code> файлын <code>passwordSha256</code> мөрөнд хуулж тавина.</p>
