@@ -448,8 +448,10 @@
           <div class="flex flex-wrap gap-2 mt-4">
             <button class="btn-gold" data-act="export">JSON нөөц татах</button>
             <button class="btn-ghost" data-act="copyjson">JSON хуулах</button>
-            <label class="btn-ghost cursor-pointer">Нөөцөөс сэргээх<input id="importFile" type="file" accept="application/json,.json" class="sr-only"></label>
+            <label class="btn-ghost cursor-pointer">Файлаас сэргээх<input id="importFile" type="file" accept="application/json,.json,text/plain" class="sr-only"></label>
+            <button class="btn-ghost" data-act="pastejson">JSON буулгаж сэргээх</button>
           </div>
+          <p class="text-muted text-[13px] mt-3">Татах товч ажиллахгүй орчинд (зарим утас, урьдчилан харах цонх) гарч ирэх цонхноос JSON-ийг хуулж, Notes эсвэл имэйлдээ хадгалж болно.</p>
         </section>
         ${Store.mode !== "local" ? `<section class="card p-6">
           <h2 class="font-display text-[24px]">Нууц үг солих</h2>
@@ -478,7 +480,8 @@ select id from auth.users where email = 'шинэ@имэйл';</pre>
       const a = e.target.closest("[data-act]");
       if (!a) return;
       const act = a.dataset.act;
-      if (act === "export") download(`lumina-backup-${new Date().toLocaleDateString("en-CA")}.json`, JSON.stringify(await Store.exportAll(), null, 2), "application/json");
+      if (act === "export") await exportBackup();
+      if (act === "pastejson") pasteRestore();
       if (act === "copyjson") U.copyText(JSON.stringify(await Store.exportAll()), "JSON хууллаа");
       if (act === "hash") {
         const v = document.getElementById("newPass").value;
@@ -493,12 +496,85 @@ select id from auth.users where email = 'шинэ@имэйл';</pre>
     document.getElementById("importFile").addEventListener("change", async e => {
       const f = e.target.files[0];
       if (!f) return;
-      try {
-        const data = JSON.parse(await f.text());
-        if (!(await U.confirmBox(`${(data.products || []).length} бараа, ${(data.orders || []).length} захиалгатай нөөцийг сэргээх үү? Одоогийн өгөгдөл солигдоно.`, "Сэргээх", true))) return;
-        await Store.importAll(data); await load(); U.toast("Нөөцөөс сэргээлээ");
-      } catch (err) { U.toast("Файл уншиж чадсангүй: " + err.message, "err"); }
+      try { await restoreFromText(await f.text()); }
+      catch (err) { U.toast("Файл уншиж чадсангүй: " + err.message, "err"); }
       e.target.value = "";
+    });
+  }
+
+  /* ---------------- JSON нөөц ---------------- */
+  async function restoreFromText(text) {
+    let data;
+    try { data = JSON.parse(text.trim()); } catch { throw new Error("JSON буруу байна"); }
+    if (!data || typeof data !== "object" || (!Array.isArray(data.products) && !Array.isArray(data.orders)))
+      throw new Error("Lumina-ийн нөөц файл биш байна");
+    const msg = Store.mode === "local"
+      ? `${(data.products || []).length} бараа, ${(data.orders || []).length} захиалгатай нөөцийг сэргээх үү? Одоогийн өгөгдөл солигдоно.`
+      : `Нөөц дэх ${(data.products || []).length} барааг Supabase руу буцааж хадгалах уу? Ижил ID-тай бараа шинэчлэгдэнэ. Захиалгууд хөндөгдөхгүй.`;
+    if (!(await U.confirmBox(msg, "Сэргээх", true))) return false;
+    await Store.importAll(data); await load(); U.toast("Нөөцөөс сэргээлээ");
+    return true;
+  }
+
+  async function exportBackup() {
+    let data;
+    try { data = await Store.exportAll(); }
+    catch (err) { U.toast("Өгөгдөл уншиж чадсангүй: " + err.message, "err"); return; }
+    const text = JSON.stringify(data, null, 2);
+    const name = `lumina-backup-${new Date().toLocaleDateString("en-CA")}.json`;
+    const kb = Math.max(1, Math.round(new Blob([text]).size / 1024));
+    const m = openModal(`
+      <h2 class="font-display text-[24px]">JSON нөөц бэлэн</h2>
+      <p class="text-muted text-[14px] mt-1">${(data.products || []).length} бараа · ${(data.orders || []).length} захиалга · ${kb} KB</p>
+      <div class="flex flex-wrap gap-2 mt-4">
+        <button class="btn-gold" data-x="dl">Файлаар татах</button>
+        ${navigator.share ? `<button class="btn-ghost" data-x="share">Хуваалцах / Files-д хадгалах</button>` : ""}
+        <button class="btn-ghost" data-x="copy">Бүгдийг хуулах</button>
+      </div>
+      <textarea class="input mt-4 font-mono text-[12px]" rows="9" readonly spellcheck="false" aria-label="JSON нөөц">${U.esc(text)}</textarea>
+      <p class="text-muted text-[13px] mt-2">Файл татагдахгүй бол "Бүгдийг хуулах" дараад Notes, имэйл эсвэл Drive-даа хадгална уу. Сэргээхдээ "JSON буулгаж сэргээх" товчоор буцааж буулгана.</p>
+      <div class="flex justify-end mt-4"><button class="btn-ghost" data-x="close">Хаах</button></div>`);
+    const ta = m.querySelector("textarea");
+    ta.addEventListener("focus", () => ta.select());
+    m.addEventListener("click", async e => {
+      const b = e.target.closest("[data-x]");
+      if (!b) return;
+      const x = b.dataset.x;
+      if (x === "close") closeModal(m);
+      if (x === "dl") download(name, text, "application/json");
+      if (x === "copy") {
+        try { await navigator.clipboard.writeText(text); U.toast("JSON хууллаа"); }
+        catch { ta.focus(); ta.select(); try { document.execCommand("copy"); U.toast("JSON хууллаа"); } catch { U.toast("Сонгогдсон текстийг гараар хуулна уу", "err"); } }
+      }
+      if (x === "share") {
+        try {
+          const file = new File([text], name, { type: "application/json" });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: name });
+          else await navigator.share({ title: name, text });
+        } catch (err) { if (err.name !== "AbortError") U.toast("Хуваалцаж чадсангүй — 'Бүгдийг хуулах'-ыг ашиглана уу", "err"); }
+      }
+    });
+    download(name, text, "application/json");
+  }
+
+  function pasteRestore() {
+    const m = openModal(`
+      <h2 class="font-display text-[24px]">JSON буулгаж сэргээх</h2>
+      <p class="text-muted text-[14px] mt-1">Өмнө хуулж хадгалсан нөөц JSON-оо доор буулгана.</p>
+      <textarea class="input mt-4 font-mono text-[12px]" rows="9" spellcheck="false" placeholder='{"products": [...], "orders": [...]}' aria-label="JSON"></textarea>
+      <div class="flex justify-end gap-2 mt-4">
+        <button class="btn-ghost" data-x="close">Болих</button>
+        <button class="btn-gold" data-x="ok">Сэргээх</button>
+      </div>`);
+    const ta = m.querySelector("textarea");
+    ta.focus();
+    m.addEventListener("click", async e => {
+      const b = e.target.closest("[data-x]");
+      if (!b) return;
+      if (b.dataset.x === "close") return closeModal(m);
+      if (!ta.value.trim()) { U.toast("JSON буулгана уу", "err"); return; }
+      try { if (await restoreFromText(ta.value)) closeModal(m); }
+      catch (err) { U.toast(err.message, "err"); }
     });
   }
 
@@ -524,7 +600,7 @@ select id from auth.users where email = 'шинэ@имэйл';</pre>
       const a = Object.assign(document.createElement("a"), { href: url, download: name });
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      U.toast("Татаж байна: " + name);
+      U.toast("Татаж байна: " + name + " — Downloads хавтсаа шалгана уу");
     } catch { U.toast("Татах боломжгүй орчин байна — 'Хуулах' товчийг ашиглана уу", "err"); }
   }
 
