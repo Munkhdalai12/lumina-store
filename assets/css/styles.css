@@ -150,6 +150,11 @@
   .tabbar a.on { color: var(--gold); }
   .tabbar .cart-count { position: absolute; top: 6px; left: calc(50% + 6px); }
   /* Барааны хуудас, сагс, захиалгын доод товчны мөр (утсан дээр) */
+  /* Сайтыг өөр хуудасны дотор (жишээ нь урьдчилан харах цонх, апп доторх хөтөч) нээхэд
+     доод хэсэгт наалддаг самбарууд харагдахгүй болдог тул энгийн байрлалд шилжүүлнэ */
+  body.in-frame .mbar { display: none !important; }
+  body.in-frame .tabbar { position: static; border-top: 0; border-bottom: 1px solid var(--line); padding-bottom: 0; }
+  body.in-frame, body.in-frame.has-mbar { padding-bottom: 0 !important; }
   .mbar { display: none; }
   @media (max-width: 767px) {
     body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }

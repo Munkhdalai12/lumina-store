@@ -4,6 +4,14 @@
                  #checkout, #done, #track, #howto, #contact
    ========================================================== */
 (function () {
+  // Өөр хуудасны дотор (iframe) нээгдсэн бол доод цэсийг толгойн хэсэгт шилжүүлнэ
+  try {
+    if (window.top !== window.self) {
+      document.body.classList.add("in-frame");
+      const tb = document.querySelector(".tabbar"), hd = document.querySelector("header");
+      if (tb && hd) hd.appendChild(tb);
+    }
+  } catch { document.body.classList.add("in-frame"); }
   const { CFG, CATEGORIES, ORDER_STATUS, STATUS_FLOW, esc, money, catName, productImage, placeholderImage, rackImage } = U;
   const app = document.getElementById("app");
 
@@ -381,7 +389,7 @@
             <p id="sizeErr" class="err-msg"></p>
           </div>` : ""}
 
-          <div class="mt-5 hidden md:flex items-center gap-3 flex-wrap">
+          <div class="mt-5 flex items-center gap-3 flex-wrap">
             <div class="qty" aria-label="Тоо ширхэг">
               <button data-action="dec" aria-label="Хасах">−</button><span class="qtyv">1</span><button data-action="inc" aria-label="Нэмэх">+</button>
             </div>
@@ -480,7 +488,7 @@
           <div class="flex justify-between"><span class="text-muted">Барааны дүн</span><span class="price">${money(subtotal)}</span></div>
           <p class="text-muted text-[14px] mt-3">Хүргэлт: Улаанбаатарт ${money(d.ubFee)}, орон нутагт ${money(d.ruralFee)}${d.freeOver ? `. ${money(d.freeOver)}-өөс дээш захиалгад үнэгүй` : ""}. Очиж авбал үнэгүй.</p>
           ${d.freeOver && subtotal < d.freeOver ? `<p class="text-[14px] text-gold mt-2">Үнэгүй хүргэлт хүртэл ${money(d.freeOver - subtotal)} дутуу.</p>` : ""}
-          <a href="#checkout" class="btn-gold w-full mt-6 hide-m">Захиалах</a>
+          <a href="#checkout" class="btn-gold w-full mt-6">Захиалах</a>
           <a href="#shop" class="btn-ghost w-full mt-2">Үргэлжлүүлж үзэх</a>
         </aside>
       </div>
@@ -559,7 +567,7 @@
             <div class="flex justify-between"><span class="text-muted">Хүргэлт</span><span class="price" id="sumFee"></span></div>
             <div class="flex justify-between text-[18px] font-semibold pt-2"><span>Нийт</span><span class="price text-gold" id="sumTotal"></span></div>
           </div>
-          <button type="submit" id="placeBtn" class="btn-gold w-full mt-6 hide-m">Захиалга өгөх</button>
+          <button type="submit" id="placeBtn" class="btn-gold w-full mt-6">Захиалга өгөх</button>
           <p class="text-muted text-[13px] mt-3">Захиалга өгснөөр бид таны утсаар холбогдож баталгаажуулна.</p>
         </aside>
       </form>
