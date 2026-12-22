@@ -217,11 +217,12 @@
     if (link) {
       const a = document.createElement("a");
       a.href = link.href; a.textContent = link.label;
+      if (link.onClick) a.addEventListener("click", e => { e.preventDefault(); link.onClick(); el.remove(); });
       el.appendChild(a);
     }
     box.appendChild(el);
-    setTimeout(() => el.classList.add("toast-out"), 2600);
-    setTimeout(() => el.remove(), 3000);
+    setTimeout(() => el.classList.add("toast-out"), link?.onClick ? 9000 : 2600);
+    setTimeout(() => el.remove(), link?.onClick ? 9400 : 3000);
   }
 
   /* ---------- Баталгаажуулах цонх (confirm()-ийн оронд) ---------- */

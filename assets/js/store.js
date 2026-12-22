@@ -175,7 +175,13 @@
       try { sessionStorage.removeItem("lumina.admin"); } catch {}
     },
     // 2 шаттай баталгаажуулалт зөвхөн Supabase горимд
-    async mfaStatus() { return { required: false }; }
+    async mfaStatus() { return { required: false }; },
+    // Өөр цонхонд захиалга өгөхөд мэдэгдэнэ
+    subscribeOrders(cb) {
+      const h = e => { if (e.key === KEYS.orders) cb(); };
+      window.addEventListener("storage", h);
+      return () => window.removeEventListener("storage", h);
+    }
   };
 
   /* ======================= SUPABASE ======================= */
@@ -279,6 +285,13 @@
       },
       async isLoggedIn() { return !!(await sb.auth.getSession()).data.session; },
       async logout() { await sb.auth.signOut(); },
+      // Шинэ захиалга ирэхэд шууд дуудагдана (Supabase Realtime)
+      subscribeOrders(cb) {
+        const ch = sb.channel("admin-orders")
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, () => cb())
+          .subscribe();
+        return () => sb.removeChannel(ch);
+      },
 
       /* ---------- 2 шаттай баталгаажуулалт (TOTP) ---------- */
       async mfaStatus() {

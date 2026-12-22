@@ -116,6 +116,108 @@
     document.getElementById("adminView").classList.remove("hidden");
     await load();
     render();
+    startOrderWatch();
+  }
+
+  /* ---------------- Шинэ захиалгын мэдэгдэл ---------------- */
+  let seenCodes = null, watching = false, unseen = 0, audioCtx = null;
+  const baseTitle = document.title;
+  const NKEY = "lumina.notify";
+  const notifyOn = () => { try { return localStorage.getItem(NKEY) === "1"; } catch { return false; } };
+
+  function chime() {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const t = audioCtx.currentTime;
+      [[880, 0], [1320, 0.16], [1760, 0.32]].forEach(([f, d]) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.25, t + d + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.5);
+        o.connect(g).connect(audioCtx.destination); o.start(t + d); o.stop(t + d + 0.55);
+      });
+    } catch {}
+  }
+
+  // Android Chrome дээр мэдэгдэл зөвхөн service worker-ээр харагддаг
+  let swPromise = null;
+  function swReg() {
+    if (!("serviceWorker" in navigator)) return Promise.resolve(null);
+    swPromise = swPromise || navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).catch(() => null);
+    return swPromise;
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
+    if (e.data?.type === "open-orders") { st.tab = "orders"; render(); }
+  });
+
+  function updateNotifyBtn() {
+    const b = document.getElementById("notifyBtn"), l = document.getElementById("notifyLbl");
+    const on = notifyOn();
+    b.setAttribute("aria-pressed", String(on));
+    b.classList.toggle("text-gold", on);
+    l.textContent = on ? "Мэдэгдэл асаалттай" : "Мэдэгдэл асаах";
+  }
+
+  document.getElementById("notifyBtn").addEventListener("click", async () => {
+    if (notifyOn()) {
+      try { localStorage.setItem(NKEY, "0"); } catch {}
+      updateNotifyBtn(); U.toast("Мэдэгдэл унтарлаа"); return;
+    }
+    chime(); // утсан дээр дуу тоглуулахын тулд эхний дарах үйлдэл шаардлагатай
+    let perm = "unsupported";
+    if ("Notification" in window) { try { perm = await Notification.requestPermission(); } catch { perm = Notification.permission; } }
+    try { localStorage.setItem(NKEY, "1"); } catch {}
+    swReg();
+    updateNotifyBtn();
+    U.toast(perm === "granted"
+      ? "Мэдэгдэл асаалаа. Шинэ захиалга ирэхэд дуу гарч, мэдэгдэл харагдана."
+      : "Дууны мэдэгдэл асаалаа. Хөтөч дэлгэцийн мэдэгдлийг зөвшөөрөөгүй тул зөвхөн энэ хуудас дээр харагдана.");
+  });
+
+  function announce(newOrders) {
+    unseen += newOrders.length;
+    const o = newOrders[0];
+    const msg = newOrders.length > 1 ? `${newOrders.length} шинэ захиалга ирлээ`
+      : `Шинэ захиалга ${o.code} · ${o.customer?.name || ""} · ${U.money(o.total)}`;
+    U.toast(msg, "ok", { label: "Харах", href: "#", onClick: () => { st.tab = "orders"; render(); } });
+    document.title = `(${unseen}) Шинэ захиалга — ${baseTitle}`;
+    if (!notifyOn()) return;
+    chime();
+    try { navigator.vibrate?.([200, 100, 200]); } catch {}
+    if ("Notification" in window && Notification.permission === "granted" && document.visibilityState !== "visible") {
+      const opts = { body: msg, icon: "assets/img/icon-192.png", badge: "assets/img/icon-192.png", tag: "lumina-order", renotify: true, vibrate: [200, 100, 200] };
+      swReg().then(reg => {
+        if (reg) return reg.showNotification("Lumina: шинэ захиалга", opts);
+        const n = new Notification("Lumina: шинэ захиалга", opts);
+        n.onclick = () => { window.focus(); st.tab = "orders"; render(); n.close(); };
+      }).catch(() => {});
+    }
+  }
+
+  async function checkNewOrders() {
+    const before = seenCodes;
+    try { await load(); } catch { return; }
+    const codes = new Set(st.orders.map(o => o.code));
+    if (before) {
+      const fresh = st.orders.filter(o => !before.has(o.code));
+      if (fresh.length) { announce(fresh); render(); }
+    }
+    seenCodes = codes;
+  }
+
+  function startOrderWatch() {
+    seenCodes = new Set(st.orders.map(o => o.code));
+    updateNotifyBtn();
+    if (notifyOn()) swReg();
+    if (watching) return;
+    watching = true;
+    try { Store.subscribeOrders(() => checkNewOrders()); } catch {}
+    // Realtime тасарсан тохиолдолд 30 секунд тутам шалгана
+    setInterval(() => { if (document.visibilityState === "visible" || notifyOn()) checkNewOrders(); }, 30000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") { unseen = 0; document.title = baseTitle; checkNewOrders(); }
+    });
   }
 
   async function load() {

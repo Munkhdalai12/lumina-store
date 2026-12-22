@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Tailwind CSS: src/tailwind.css-ээс бүтээсэн (README → "Загвар өөрчлөх") -->
-  <link rel="stylesheet" href="assets/css/tailwind.css?v=18">
-  <link rel="stylesheet" href="assets/css/styles.css?v=18">
+  <link rel="stylesheet" href="assets/css/tailwind.css?v=19">
+  <link rel="stylesheet" href="assets/css/styles.css?v=19">
 </head>
 <body>
   <!-- ============ НЭВТРЭХ ============ -->
@@ -48,6 +48,7 @@
         <span class="text-muted text-[14px] hidden sm:inline">Админ</span>
         <div class="ml-auto flex gap-2">
           <a href="index.html" target="_blank" rel="noopener" class="btn-ghost btn-sm"><span class="sm:hidden">Дэлгүүр</span><span class="hidden sm:inline">Дэлгүүр харах</span></a>
+          <button id="notifyBtn" class="btn-ghost btn-sm" aria-pressed="false" title="Шинэ захиалгын мэдэгдэл"><span aria-hidden="true">🔔</span><span class="hidden sm:inline ml-1" id="notifyLbl">Мэдэгдэл асаах</span></button>
           <button id="logoutBtn" class="btn-ghost btn-sm">Гарах</button>
         </div>
       </div>
@@ -63,11 +64,11 @@
   </div>
 
   <script src="assets/vendor/supabase-js-2.120.0.js"></script>
-  <script src="assets/js/bgfx.js?v=18"></script>
-  <script src="assets/js/config.js?v=18"></script>
-  <script src="assets/js/utils.js?v=18"></script>
-  <script src="assets/js/seed.js?v=18"></script>
-  <script src="assets/js/store.js?v=18"></script>
-  <script src="assets/js/admin.js?v=18"></script>
+  <script src="assets/js/bgfx.js?v=19"></script>
+  <script src="assets/js/config.js?v=19"></script>
+  <script src="assets/js/utils.js?v=19"></script>
+  <script src="assets/js/seed.js?v=19"></script>
+  <script src="assets/js/store.js?v=19"></script>
+  <script src="assets/js/admin.js?v=19"></script>
 </body>
 </html>
