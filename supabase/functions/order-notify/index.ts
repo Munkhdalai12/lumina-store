@@ -19,7 +19,9 @@ Deno.serve(async (req) => {
   try { code = String((await req.json())?.code ?? ""); } catch { /* ignore */ }
   if (!/^LM-[A-Z0-9]{6}$/.test(code)) return json({ ok: false, error: "bad code" }, 400);
 
-  const token = Deno.env.get("TELEGRAM_BOT_TOKEN"), chat = Deno.env.get("TELEGRAM_CHAT_ID");
+  // Хуулж буулгахад орсон зай, мөр шилжилт, "bot" угтвар зэргийг цэвэрлэнэ
+  const token = (Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "").replace(/\s+/g, "").replace(/^bot/i, "");
+  const chat = (Deno.env.get("TELEGRAM_CHAT_ID") ?? "").replace(/\s+/g, "");
   if (!token || !chat) return json({ ok: true, skipped: "telegram not configured" });
 
   // Нэг захиалгад нэг л удаа: notified_at хоосон, 10 минутаас шинэ бол тэмдэглээд авна
@@ -60,7 +62,8 @@ Deno.serve(async (req) => {
     await fetch(`${SB_URL}/rest/v1/orders?code=eq.${encodeURIComponent(code)}`, {
       method: "PATCH", headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ notified_at: null }) });
-    return json({ ok: false, error: "telegram " + t.status, detail: (await t.text()).slice(0, 200) }, 502);
+    const shape = { len: token.length, colonAt: token.indexOf(":"), digitsBeforeColon: /^\d+:/.test(token) };
+    return json({ ok: false, error: "telegram " + t.status, detail: (await t.text()).slice(0, 200), tokenShape: shape }, 502);
   }
   return json({ ok: true, sent: code });
 });
