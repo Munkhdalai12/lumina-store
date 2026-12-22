@@ -456,6 +456,8 @@
         <div class="field sm:col-span-2"><label for="p-mat">Материал</label><input id="p-mat" class="input" value="${esc(p.material)}" placeholder="925 мөнгө, циркон чулуу"></div>
         <div class="field sm:col-span-2"><label for="p-sizes">Хэмжээнүүд (таслалаар тусгаарлана)</label><input id="p-sizes" class="input" value="${esc((p.sizes || []).join(", "))}" placeholder="S, M, L эсвэл 18см, 20см"></div>
         <div class="field sm:col-span-2"><label for="p-desc">Тайлбар</label><textarea id="p-desc" class="input">${esc(p.description)}</textarea></div>
+        <div class="field sm:col-span-2"><label for="p-name-en">Англи нэр <span class="text-muted">(гадаад зочдод, заавал биш)</span></label><input id="p-name-en" class="input" value="${esc(p.nameEn || "")}" placeholder="e.g. Black hoodie with striped sleeves"></div>
+        <div class="field sm:col-span-2"><label for="p-desc-en">Англи тайлбар <span class="text-muted">(заавал биш)</span></label><textarea id="p-desc-en" class="input" placeholder="English description">${esc(p.descriptionEn || "")}</textarea></div>
         <div class="sm:col-span-2">
           <p class="text-[14px] text-muted mb-2">Зургууд (эхний зураг нүүр зураг болно)</p>
           <div id="imgs" class="flex flex-wrap gap-2"></div>
@@ -513,6 +515,8 @@
         material: $("p-mat").value.trim(),
         sizes: $("p-sizes").value.split(",").map(s => s.trim()).filter(Boolean),
         description: $("p-desc").value.trim(),
+        nameEn: $("p-name-en").value.trim(),
+        descriptionEn: $("p-desc-en").value.trim(),
         featured: $("p-feat").checked,
         active: $("p-active").checked
       });

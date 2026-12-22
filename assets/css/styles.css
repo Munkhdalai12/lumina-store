@@ -236,6 +236,15 @@
   .hang:focus-visible { outline: none; }
   .hang:focus-visible .piece { outline: 2px solid var(--gold); outline-offset: 6px; border-radius: 8px; }
   @keyframes sway { 0%,100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.1deg); } }
+  /* Хэл солих */
+  .lang-btn { height: 36px; min-width: 44px; padding: 0 10px; border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: .06em;
+    color: var(--gold-2); border: 1px solid rgba(212,175,106,.45); background: rgba(212,175,106,.06); cursor: pointer; }
+  .lang-btn:hover { background: rgba(212,175,106,.16); }
+  .lang-offer { position: fixed; z-index: 90; left: 50%; transform: translateX(-50%); top: 76px; display: flex; align-items: center; gap: 10px;
+    padding: 8px 8px 8px 16px; border-radius: 999px; background: rgba(20,20,22,.97); border: 1px solid rgba(212,175,106,.45);
+    box-shadow: 0 12px 40px rgba(0,0,0,.6); font-size: 14px; white-space: nowrap; max-width: calc(100vw - 24px); }
+  .lang-offer button[data-lang-yes] { padding: 7px 14px; border-radius: 999px; font-weight: 700; color: #1a1408; background: linear-gradient(180deg,#f3dca6,#c9a25a); }
+  .lang-offer button[data-lang-no] { width: 30px; height: 30px; border-radius: 999px; color: var(--muted); }
   /* Ангиллын товчнууд: утсан дээр мөр шилжиж бүгд харагдана */
   .chips-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip .chip-n { margin-left: 6px; font-size: 12px; opacity: .6; font-variant-numeric: tabular-nums; }

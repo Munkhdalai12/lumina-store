@@ -540,7 +540,7 @@
               <span><b class="block">Очиж авах</b><span class="text-muted text-[14px]">${esc(CFG.store.pickupAddress)}</span></span></label>
             <div id="addrBox" class="grid gap-4 sm:grid-cols-[220px_1fr] pt-2">
               <div class="field"><label for="f-district">Дүүрэг *</label>
-                <select id="f-district" name="district" class="input"><option value="">Сонгох</option>${CFG.delivery.districts.map(d => `<option>${esc(d)}</option>`).join("")}</select>
+                <select id="f-district" name="district" class="input"><option value="">Сонгох</option>${CFG.delivery.districts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("")}</select>
                 <p class="err-msg" data-err="district"></p></div>
               <div class="field"><label for="f-address">Дэлгэрэнгүй хаяг *</label><input id="f-address" name="address" class="input" placeholder="Хороо, байр, орц, тоот" autocomplete="street-address" maxlength="300"><p class="err-msg" data-err="address"></p></div>
             </div>
@@ -630,6 +630,7 @@
         state.lastOrder = order;
         try { sessionStorage.setItem("lumina.lastOrder", JSON.stringify(order)); } catch {}
         state.products = await Store.listProducts();
+        window.I18N?.registerProducts(state.products);
         location.hash = "done";
       } catch (err) {
         U.toast(err.message || "Алдаа гарлаа", "err");
@@ -745,7 +746,7 @@
     if (h === "contact") { document.getElementById("contact").scrollIntoView({ behavior: "smooth" }); return; }
 
     app.onclick = null;
-    try { state.products = await Store.listProducts(); }
+    try { state.products = await Store.listProducts(); window.I18N?.registerProducts(state.products); }
     catch (e) { app.innerHTML = wrap(emptyState("Холболтын алдаа", esc(e.message), "")); return; }
 
     let nav = h;

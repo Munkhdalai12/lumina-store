@@ -8,7 +8,7 @@
 (function () {
   const CFG = window.LUMINA_CONFIG;
   const KEYS = {
-    products: "lumina.products.v3",
+    products: "lumina.products.v4",
     orders: "lumina.orders.v1",
     cart: "lumina.cart.v1"
   };
@@ -191,13 +191,15 @@
     id: p.id, name: p.name, category: p.category, price: p.price, stock: p.stock,
     availability: p.availability, preorder_days: p.preorderDays || 0, featured: !!p.featured,
     active: p.active !== false, material: p.material || "", sizes: p.sizes || [],
-    images: p.images || [], description: p.description || ""
+    images: p.images || [], description: p.description || "",
+    name_en: p.nameEn || "", description_en: p.descriptionEn || ""
   });
   const fromRow = r => ({
     id: r.id, name: r.name, category: r.category, price: r.price, stock: r.stock,
     availability: r.availability, preorderDays: r.preorder_days, featured: r.featured,
     active: r.active, material: r.material, sizes: r.sizes || [], images: r.images || [],
-    description: r.description, createdAt: r.created_at
+    description: r.description, nameEn: r.name_en || "", descriptionEn: r.description_en || "",
+    createdAt: r.created_at
   });
   const orderFromRow = r => ({
     code: r.code, createdAt: r.created_at, status: r.status, customer: r.customer,
