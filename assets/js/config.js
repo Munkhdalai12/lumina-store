@@ -5,7 +5,7 @@
 window.LUMINA_CONFIG = {
   // Туршилтын горим: true үед сайтын дээд хэсэгт "жишээ мэдээлэл" гэсэн тэмдэглэгээ гарна.
   // Жинхэнэ бараа, дансны мэдээллээ оруулсны дараа false болгоно.
-  demoMode: true,
+  demoMode: false,
 
   store: {
     name: "Lumina",
@@ -18,15 +18,16 @@ window.LUMINA_CONFIG = {
     instagramHandle: "@lumina_fashion_jewelry_store",
     facebookUrl: "",                       // Facebook хуудас байвал холбоосыг оруулна
     city: "Улаанбаатар",
-    hours: "Өдөр бүр 10:00–20:00",          // ЖИШЭЭ — бодит цагаар солино
-    pickupAddress: "Очиж авах хаягийг утсаар мэдэгдэнэ" // ЖИШЭЭ
+    hours: "Өдөр бүр 10:00–19:30",
+    pickupAddress: "Баянгол дүүрэг, 3,4-р хороолол, Ачлал их дэлгүүр 3 давхар, Lumina Fashion Store"
   },
 
-  // Дансаар шилжүүлэх төлбөрийн мэдээлэл — ЖИШЭЭ, заавал солино
+  // Дансаар шилжүүлэх төлбөрийн мэдээлэл
   bank: {
     bankName: "Хаан банк",
-    accountNumber: "5000000000",
-    accountHolder: "Lumina Store",
+    accountNumber: "5429604488",
+    iban: "MN650005005429604488",
+    accountHolder: "Бямба-Очир Батзолбоо",
     note: "Гүйлгээний утга дээр захиалгын код болон утасны дугаараа бичнэ үү."
   },
 

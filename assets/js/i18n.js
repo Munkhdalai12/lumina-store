@@ -24,7 +24,7 @@
     "Хэзээ ч хямдрал зарлахгүй": "Never on sale",
     "100% оригинал, өндөр чанартай гоёл чимэглэл болон хувцас. Бэлэн болон захиалгаар.": "100% original, high-quality jewelry and clothing. In stock and made to order.",
     "Утас:": "Phone:", "Цагийн хуваарь:": "Hours:", "Байршил:": "Location:", "Улаанбаатар": "Ulaanbaatar",
-    "Өдөр бүр 10:00–20:00": "Daily 10:00–20:00",
+    "Өдөр бүр 10:00–20:00": "Daily 10:00–20:00", "Өдөр бүр 10:00–19:30": "Daily 10:00–19:30", "Баянгол дүүрэг, 3,4-р хороолол, Ачлал их дэлгүүр 3 давхар, Lumina Fashion Store": "Achlal Department Store, 3rd floor, 3rd–4th microdistrict, Bayangol district — Lumina Fashion Store",
 
     // Ангилал, төлөв
     "Бүгд": "All", "Бугуйвч": "Bracelets", "Хүзүүний гинж": "Necklaces", "Бөгж": "Rings", "Ээмэг": "Earrings", "Хувцас": "Clothing",

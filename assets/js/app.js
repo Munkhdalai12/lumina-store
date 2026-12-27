@@ -678,6 +678,7 @@
           <div class="mt-3">
             ${row("Банк", B.bankName)}
             ${row("Дансны дугаар", B.accountNumber, B.accountNumber)}
+            ${B.iban ? row("IBAN", B.iban, B.iban) : ""}
             ${row("Хүлээн авагч", B.accountHolder)}
             ${row("Төлөх дүн", money(o.total), String(o.total))}
             ${row("Гүйлгээний утга", desc, desc)}
