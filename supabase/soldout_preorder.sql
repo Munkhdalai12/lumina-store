@@ -1,0 +1,4 @@
+-- Бэлэн бараа дууссан (үлдэгдэл 0) үед захиалгаар авах боломжтой болгосон.
+-- place_order дотор: v_from := p.availability = 'ready' and p.stock > 0;
+-- v_from бол үлдэгдлээс хасна, үгүй бол мөр нь захиалгат (fromStock=false) болно.
+-- (Supabase migration: soldout_items_become_preorder)

@@ -104,7 +104,7 @@ async function catalog(siteUrl: string): Promise<string> {
   return rows.map((p: any) => {
     const avail = p.availability === "preorder"
       ? `захиалгаар ~${p.preorder_days} хоногт`
-      : p.stock > 0 ? `бэлэн, үлдэгдэл ${p.stock}` : "дууссан";
+      : p.stock > 0 ? `бэлэн, үлдэгдэл ${p.stock}` : `бэлэн нь дууссан, захиалгаар ~${p.preorder_days || 14} хоногт авах боломжтой`;
     const sizes = (p.sizes || []).length ? `; хэмжээ: ${p.sizes.join(", ")}` : "";
     return `- ${p.name} | ${cat[p.category] || p.category} | ${p.price.toLocaleString("en-US")}₮ | ${avail}${sizes}; материал: ${p.material || "-"}; линк: ${siteUrl}#product-${p.id}`;
   }).join("\n");

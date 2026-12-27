@@ -26,6 +26,19 @@
   try { state.lastOrder = JSON.parse(sessionStorage.getItem("lumina.lastOrder") || "null"); } catch {}
 
   /* ---------------- Жижиг бүрэлдэхүүнүүд ---------------- */
+  // Бэлэн бараа дуусвал автоматаар "захиалгаар авах" болгоно
+  const SOLDOUT_PREORDER_DAYS = 14;
+  async function loadProducts() {
+    const list = await Store.listProducts();
+    for (const p of list) {
+      if (p.availability === "ready" && !(p.stock > 0)) {
+        p.availability = "preorder";
+        p.preorderDays = p.preorderDays || SOLDOUT_PREORDER_DAYS;
+        p.restock = true;
+      }
+    }
+    return list;
+  }
   function availBadge(p) {
     if (p.availability === "preorder") {
       return `<span class="badge badge-pre">Захиалгаар${p.preorderDays ? " · " + esc(p.preorderDays) + " хоног" : ""}</span>`;
@@ -402,6 +415,7 @@
             </div>
             <button class="btn-gold" data-action="add" ${soldOut ? "disabled" : ""}>${soldOut ? "Дууссан" : "Сагсанд нэмэх"}</button>
           </div>
+          ${p.restock ? `<p class="text-muted text-[14px] mt-3">Бэлэн нь дууссан тул захиалгаар авах боломжтой.</p>` : ""}
           ${soldOut ? `<p class="text-muted text-[14px] mt-3">Дахин ирэх эсэхийг <a class="text-gold underline" href="${esc(CFG.store.instagramUrl)}" target="_blank" rel="noopener">Instagram</a>-аар эсвэл ${esc(CFG.store.phone)} дугаараас асуугаарай.</p>` : ""}
 
           <dl class="mt-8 divide-y divide-[#2a2a2f] border-y border-line text-[15px]">
@@ -629,7 +643,7 @@
         Store.cart.clear();
         state.lastOrder = order;
         try { sessionStorage.setItem("lumina.lastOrder", JSON.stringify(order)); } catch {}
-        state.products = await Store.listProducts();
+        state.products = await loadProducts();
         window.I18N?.registerProducts(state.products);
         location.hash = "done";
       } catch (err) {
@@ -746,7 +760,7 @@
     if (h === "contact") { document.getElementById("contact").scrollIntoView({ behavior: "smooth" }); return; }
 
     app.onclick = null;
-    try { state.products = await Store.listProducts(); window.I18N?.registerProducts(state.products); }
+    try { state.products = await loadProducts(); window.I18N?.registerProducts(state.products); }
     catch (e) { app.innerHTML = wrap(emptyState("Холболтын алдаа", esc(e.message), "")); return; }
 
     let nav = h;

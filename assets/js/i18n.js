@@ -56,7 +56,7 @@
     // Барааны хуудас
     "Энэ бараа зарагдаж дууссан эсвэл устгагдсан байж магадгүй.": "This item may have sold out or been removed.",
     "Хэмжээ сонгох": "Choose size", "Тоо ширхэг": "Quantity", "Хасах": "Decrease", "Нэмэх": "Increase",
-    "Шууд захиалах": "Buy now", "Материал": "Material", "Хүргэлт": "Delivery", "Ирэх хугацаа": "Lead time", "Төстэй бараа": "You may also like",
+    "Шууд захиалах": "Buy now", "Материал": "Material", "Хүргэлт": "Delivery", "Ирэх хугацаа": "Lead time", "Бэлэн нь дууссан тул захиалгаар авах боломжтой.": "Sold out in stock — you can still pre-order it.", "Төстэй бараа": "You may also like",
     "Дахин ирэх эсэхийг": "Ask on", "Хэмжээгээ сонгоно уу": "Please choose a size", "Эхлээд хэмжээгээ сонгоно уу": "Please choose a size first",
     "Нэг дор 20-оос олныг захиалах бол бидэнтэй холбогдоно уу": "For more than 20 at once, please contact us",
 

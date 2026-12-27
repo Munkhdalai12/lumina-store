@@ -78,7 +78,7 @@
       for (const l of lines) {
         const p = products.find(x => x.id === l.productId && x.active !== false);
         if (!p) throw new Error("Сагсанд байсан бараа олдсонгүй. Сагсаа шалгана уу.");
-        const fromStock = p.availability === "ready";
+        const fromStock = p.availability === "ready" && p.stock > 0;
         if (fromStock && l.qty > p.stock) {
           throw new Error(`"${p.name}" барааны үлдэгдэл ${p.stock} ширхэг байна.`);
         }
