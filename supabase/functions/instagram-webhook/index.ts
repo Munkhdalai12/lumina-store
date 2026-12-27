@@ -255,7 +255,18 @@ async function onMessage(m: any, ownId: string) {
   const isNew = await logMessage(userId, "user", text, msg.mid || null);
   if (!isNew) return;                          // Meta давтан илгээсэн
   const s = await settings();
-  if (!s.enabled || conv?.paused) return;
+  if (!s.enabled) return;
+  if (conv?.paused) {
+    // Эзэн өөрөө бичсэнээс хойш 1 цаг өнгөрвөл бот дахин хариулж эхэлнэ.
+    // AI шилжүүлсэн эсвэл админ зогсоосон бол админаас "Ботыг асаах" дарах хүртэл зогсоно.
+    if (conv.handoff_reason !== "Эзэн өөрөө хариулсан") return;
+    const mins = Number(env("OWNER_PAUSE_MIN", "60"));
+    const last = await db(`ig_messages?ig_user_id=eq.${userId}&role=eq.owner&select=created_at&order=created_at.desc&limit=1`);
+    if (last.length && Date.now() - Date.parse(last[0].created_at) < mins * 60000) return;
+    await db(`ig_conversations?ig_user_id=eq.${userId}`, {
+      method: "PATCH", body: JSON.stringify({ paused: false, handoff_reason: null }),
+    });
+  }
 
   const rows = await db(`ig_messages?ig_user_id=eq.${userId}&select=role,text&order=created_at.desc&limit=14`);
   const history = toHistory(rows.reverse());
