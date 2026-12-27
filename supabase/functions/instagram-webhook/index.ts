@@ -8,9 +8,9 @@
 // • Эзэн Instagram апп-аас өөрөө хариулбал бот тэр хүнд автоматаар зогсоно
 //
 // Шаардлагатай Secrets (Supabase → Edge Functions → Secrets):
-//   IG_ACCESS_TOKEN    Instagram (Business Login) long-lived access token
-//   IG_APP_SECRET      Meta app-ийн Instagram app secret (гарын үсэг шалгахад)
-//   IG_VERIFY_TOKEN    Webhook тохируулахдаа бичих дурын нууц үг
+//   IG_ACCESS_TOKEN    Unified Login-ийн system-user access token (EAA…)
+//   IG_APP_SECRET      Meta app-ийн App secret (webhook гарын үсэг шалгахад)
+//   IG_VERIFY_TOKEN    (заавал биш) байхгүй бол bot_settings.webhook_verify_token-ийг ашиглана
 //   ANTHROPIC_API_KEY  Claude API түлхүүр (console.anthropic.com)
 //   CLAUDE_MODEL       (заавал биш) анхдагч: claude-haiku-5-5
 // SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY автоматаар байдаг.
@@ -18,8 +18,9 @@
 // Deploy хийхдээ "Verify JWT" -ийг УНТРААНА (Meta JWT илгээдэггүй).
 // ==========================================================
 
-const GRAPH = "https://graph.instagram.com/v23.0";
 const env = (k: string, d = "") => (globalThis as any).Deno?.env.get(k) ?? d;
+// Шинэ Meta app-ууд "Unified Login" ашигладаг: graph.facebook.com + /{ig-id}/messages
+const GRAPH = env("IG_GRAPH", "https://graph.facebook.com/v25.0");
 
 /* ---------------- Supabase REST (импортгүй, fetch-ээр) ---------------- */
 function db(path: string, init: RequestInit = {}) {
@@ -174,9 +175,9 @@ async function logMessage(igUserId: string, role: string, text: string, mid: str
   const r = await upsert("ig_messages", { ig_user_id: igUserId, role, text, mid, source }, "mid", true);
   return Array.isArray(r) && r.length > 0;
 }
-async function sendDM(recipient: Record<string, string>, text: string, igUserId: string, source = "dm") {
+async function sendDM(ownId: string, recipient: Record<string, string>, text: string, igUserId: string, source = "dm") {
   for (const part of chunks(text)) {
-    const res = await ig("me/messages", { recipient, message: { text: part } });
+    const res = await ig(`${ownId || "me"}/messages`, { recipient, message: { text: part } });
     await logMessage(igUserId, "assistant", part, res.message_id || null, source);
   }
 }
@@ -208,7 +209,7 @@ async function onComment(v: any, ownId: string) {
     if (out) dm = out.replace("[[HANDOFF]]", "").replace(/https?:\/\/\S+/g, "").trim() || dm;
   } catch (e) { console.error("comment AI fallback:", e); }
 
-  await sendDM({ comment_id: v.id }, dm, v.from.id, "comment");
+  await sendDM(ownId, { comment_id: v.id }, dm, v.from.id, "comment");
   if (s.public_reply_text) {
     try { await ig(`${v.id}/replies`, { message: s.public_reply_text }); }
     catch (e) { console.error("public reply:", e); }
@@ -229,6 +230,14 @@ async function onMessage(m: any, ownId: string) {
     await new Promise((r) => setTimeout(r, Number(env("ECHO_WAIT_MS", "4000"))));
     const known = await db(`ig_messages?mid=eq.${encodeURIComponent(msg.mid)}&select=id`);
     if (known.length) return;                 // бот өөрөө илгээсэн
+    // Unified Login-д echo-ийн mid нь илгээсэн хариуны id-тай таардаггүй тул
+    // сүүлийн 3 минутад бот яг ижил текст илгээсэн бол өөрийн echo гэж үзнэ
+    if (msg.text) {
+      const since = new Date(Date.now() - 3 * 60 * 1000).toISOString();
+      const same = await db(`ig_messages?ig_user_id=eq.${encodeURIComponent(customer)}&role=eq.assistant` +
+        `&created_at=gte.${encodeURIComponent(since)}&text=eq.${encodeURIComponent(msg.text)}&select=id&limit=1`);
+      if (same.length) return;
+    }
     await ensureConversation(customer);       // эзэн гараар хариулсан → бот зогсоно
     await logMessage(customer, "owner", msg.text || "(хавсралт)", msg.mid);
     await db(`ig_conversations?ig_user_id=eq.${customer}`, {
@@ -261,7 +270,7 @@ async function onMessage(m: any, ownId: string) {
   }
   const handoff = reply.includes("[[HANDOFF]]");
   reply = reply.replaceAll("[[HANDOFF]]", "").trim() || "Удахгүй манай ажилтан хариулна.";
-  await sendDM({ id: userId }, reply, userId);
+  await sendDM(ownId, { id: userId }, reply, userId);
   if (handoff) {
     await db(`ig_conversations?ig_user_id=eq.${userId}`, {
       method: "PATCH", body: JSON.stringify({ paused: true, handoff_reason: text.slice(0, 200) }),
@@ -287,9 +296,22 @@ export async function handle(body: any) {
 
 export async function serve(req: Request): Promise<Response> {
   const url = new URL(req.url);
+  if (req.method === "GET" && url.searchParams.get("health") === "1") {
+    // Зөвхөн тохиргоо байгаа эсэхийг (тийм/үгүй) харуулна, утгыг хэзээ ч биш
+    const tok = env("IG_ACCESS_TOKEN");
+    return new Response(JSON.stringify({
+      ig_access_token: !!tok, ig_token_looks_valid: /^EAA[A-Za-z0-9]{20,}$/.test(tok.trim()),
+      ig_app_secret: !!env("IG_APP_SECRET"), anthropic_api_key: !!env("ANTHROPIC_API_KEY"),
+    }), { headers: { "Content-Type": "application/json" } });
+  }
   if (req.method === "GET") {
-    const ok = url.searchParams.get("hub.mode") === "subscribe" &&
-      url.searchParams.get("hub.verify_token") === env("IG_VERIFY_TOKEN") && env("IG_VERIFY_TOKEN") !== "";
+    let expected = env("IG_VERIFY_TOKEN");
+    if (!expected) {
+      try { expected = (await db("bot_settings?id=eq.1&select=webhook_verify_token"))[0]?.webhook_verify_token || ""; }
+      catch { expected = ""; }
+    }
+    const ok = url.searchParams.get("hub.mode") === "subscribe" && expected.length >= 16 &&
+      url.searchParams.get("hub.verify_token") === expected;
     return ok ? new Response(url.searchParams.get("hub.challenge") || "") : new Response("Forbidden", { status: 403 });
   }
   if (req.method !== "POST") return new Response("OK");
